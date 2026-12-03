@@ -1,0 +1,72 @@
+[
+  {
+    "r": "3.6.3",
+    "base": "docker.io/rocker/r-ver:3.6.3@sha256:9414f76c5f91f24617b5275b8fe4f4ff1313b3b10698a525cac0063c01f2ca6d",
+    "bioc": "3.10",
+    "platforms": [
+      "linux/amd64"
+    ]
+  },
+  {
+    "r": "4.0.5",
+    "base": "docker.io/rocker/r-ver:4.0.5@sha256:fef68eaf0e829d464697948343ac440bbc189a0592b451eb99cddb46a8c8a7e3",
+    "bioc": "3.12",
+    "platforms": [
+      "linux/amd64"
+    ]
+  },
+  {
+    "r": "4.1.3",
+    "base": "docker.io/rocker/r-ver:4.1.3@sha256:96be237557b98e5d34957ed4fcbf386999981119086cd4b4cfbafd5c2a47a3f4",
+    "bioc": "3.14",
+    "platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ]
+  },
+  {
+    "r": "4.2.3",
+    "base": "docker.io/rocker/r-ver:4.2.3@sha256:6dff804fb051f7c38cf9ebcaf307b5102b46e5187ffe2ce921d760a26facd693",
+    "bioc": "3.16",
+    "platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ]
+  },
+  {
+    "r": "4.3.3",
+    "base": "docker.io/rocker/r-ver:4.3.3@sha256:732d15020af326da9e919c07f70ca32bf5d3e409220af32e0a4b6d0a89437309",
+    "bioc": "3.18",
+    "platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ]
+  },
+  {
+    "r": "4.4.3",
+    "base": "docker.io/rocker/r-ver:4.4.3@sha256:3dae5d2eeddf74f10e0a81fb6b7ae350295e288000304f438b844b2c1e00fe2c",
+    "bioc": "3.20",
+    "platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ]
+  },
+  {
+    "r": "4.5.3",
+    "base": "docker.io/rocker/r-ver:4.5.3@sha256:f5a72ffeea7ed592b2a5990f87101beef8ef3cae0e4ff7327088e80368f0aef9",
+    "bioc": "3.22",
+    "platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ]
+  },
+  {
+    "r": "4.6.2",
+    "base": "docker.io/rocker/r-ver:4.6.2@sha256:b344cf44c8cfb787d9e091cb88a9694fbc771e7600edaa7b545030babfc05bf3",
+    "bioc": "3.24",
+    "platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ]
+  }
+]
