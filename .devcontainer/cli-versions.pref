@@ -1,4 +1,4 @@
-# Pin the CLI versions installed from the verified signed APT repository.
+# The utils feature installs these packages from MiguelRodo's signed APT repository.
 Package: repos
 Pin: version 2.7.2
 Pin-Priority: 1001
@@ -7,7 +7,7 @@ Package: setupmjr
 Pin: version 0.9.3
 Pin-Priority: 1001
 
-# Fail closed if the pinned release is not available.
+# Report an unavailable version instead of selecting a different release.
 Package: repos setupmjr
 Pin: version *
 Pin-Priority: -1
