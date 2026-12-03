@@ -15,7 +15,7 @@ Add a `.devcontainer/devcontainer.json` to your project referencing the desired 
 
 ```json
 {
-  "image": "ghcr.io/satvilab/devcontainers-main:v1.0.0",
+  "image": "ghcr.io/satvilab/devcontainers-main:v0.2.0",
   "customizations": {
     "vscode": {
       "extensions": [
@@ -28,6 +28,21 @@ Add a `.devcontainer/devcontainer.json` to your project referencing the desired 
 ```
 
 This works with both VS Code and [Positron](https://github.com/posit-dev/positron).
+
+## R base images
+
+The R base image workflow builds the latest patch of each R series from 3.6
+through 4.6. The plain images use Rocker and have no project installation
+hooks. The Bioconductor images add the matching Bioconductor release. The
+plain tags are `r-<r-version>` and the Bioconductor tags are
+`r-<r-version>-bioc-<bioconductor-version>`, both in
+`ghcr.io/satvilab/devcontainers-main`.
+
+A publish run smoke-tests the images and attaches `r-images.csv` to its
+[GitHub release](https://github.com/SATVILab/devcontainers/releases).
+The catalogue records exact versions, image digests and the architectures that
+passed the startup tests. R 3.6 and 4.0 are for historical projects. Current
+projr needs R 4.1 or newer.
 
 ## Adding or updating a container
 

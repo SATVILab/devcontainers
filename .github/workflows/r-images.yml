@@ -1,0 +1,85 @@
+name: R base images
+
+'on':
+  pull_request:
+    paths:
+      - 'images/**'
+      - '.github/workflows/r-images.yml'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the tested image catalogue to GHCR
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      entries: ${{ steps.matrix.outputs.entries }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - id: matrix
+        run: |
+          entries=$(jq -c '[.[] | . as $entry | .platforms[] | $entry + {
+            platform: ., runner: (if . == "linux/arm64" then "ubuntu-24.04-arm" else "ubuntu-24.04" end)
+          } | del(.platforms)]' images/r-versions.json)
+          echo "entries=$entries" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: matrix
+    runs-on: ${{ matrix.entry.runner }}
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        entry: ${{ fromJSON(needs.matrix.outputs.entries) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build and smoke-test images
+        env:
+          ENTRY: ${{ toJSON(matrix.entry) }}
+          # The image build receives only its base digest and Bioconductor release.
+          PUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+        run: bash images/build-r.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        with:
+          name: r-${{ matrix.entry.r }}-${{ matrix.entry.runner }}
+          path: images/out/*.tar.gz
+          retention-days: 1
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      packages: write
+    concurrency:
+      group: r-image-catalogue
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: r-*
+          path: images/out
+          merge-multiple: true
+      - name: Publish images and version catalogue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          bash images/publish-r.sh
+          gh release create "r-catalogue-${GITHUB_RUN_ID}" r-images.csv \
+            --target "$GITHUB_SHA" --title "R image catalogue (${GITHUB_RUN_ID})" \
+            --notes "Exact R and Bioconductor versions, digests, and architectures." --latest=false
