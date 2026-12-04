@@ -1,10 +1,10 @@
 # Pin the CLI versions installed from the verified signed APT repository.
 Package: repos
-Pin: version 2.7.2
+Pin: version 2.8.0
 Pin-Priority: 1001
 
 Package: setupmjr
-Pin: version 0.9.3
+Pin: version 0.10.0
 Pin-Priority: 1001
 
 # Fail closed if the pinned release is not available.
