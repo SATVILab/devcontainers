@@ -4,11 +4,12 @@ RUN Rscript --vanilla -e 'stopifnot(getRversion() == "4.6.2")'
 COPY renv-fixture/renv.lock /usr/local/share/renv-cache/lockfiles/restore-smoke/renv.lock
 
 # Release assets are opt-in. Plain builds still use the original Feature.
-ARG RENVVV_PROVIDER_PROFILE=custom
+ARG RENVVV_PROVIDER_PROFILE=satvi
 ARG RENVVV_PROVIDER_URLS=
 ARG RENVVV_RELEASE_CATALOGUE=
 ENV RENVVV_PROVIDER_PROFILE=${RENVVV_PROVIDER_PROFILE} \
-    RENVVV_PROVIDER_URLS=${RENVVV_PROVIDER_URLS:-https://satvilab.r-universe.dev}
+    RENVVV_PROVIDER_URLS=${RENVVV_PROVIDER_URLS} \
+    RENVVV_PROVIDER_SATVI_URLS=https://satvilab.r-universe.dev
 RUN --mount=type=bind,target=/inputs --mount=type=tmpfs,target=/tmp \
     set -eu; \
     if [ "$RENVVV_PROVIDER_PROFILE" != none ] && [ -n "$RENVVV_RELEASE_CATALOGUE" ]; then \

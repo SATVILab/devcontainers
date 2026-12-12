@@ -1,8 +1,9 @@
 # Selected binary prewarming
 
-The main devcontainer build sets `RENVVV_PROVIDER_PROFILE=custom` and
-`RENVVV_PROVIDER_URLS=https://satvilab.r-universe.dev`. Replace the URL
-with another R repository or a comma-separated list to change providers.
+The main devcontainer build sets `RENVVV_PROVIDER_PROFILE=satvi` and
+`RENVVV_PROVIDER_SATVI_URLS=https://satvilab.r-universe.dev`. Override it using `RENVVV_PROVIDER_URLS`
+with another R repository or a comma-separated list. Use `RENVVV_PROVIDER_PROFILE=auto`
+with no override to omit the institutional R repository.
 The versioned GitHub Release catalogue has its own input. A release page
 is not an R repository.
 

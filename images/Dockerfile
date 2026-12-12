@@ -5,6 +5,6 @@ CMD ["R"]
 
 FROM general AS satvi
 ENV RENVVV_PROVIDER_PROFILE=satvi \
-    RENVVV_PROVIDER_URLS=https://satvilab.r-universe.dev
+    RENVVV_PROVIDER_SATVI_URLS=https://satvilab.r-universe.dev
 
 FROM general AS default

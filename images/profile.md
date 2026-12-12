@@ -22,6 +22,7 @@ and use `--restore` for exact restoration.
   "mounts": ["source=renv-runtime,target=/renv/runtime,type=volume"],
   "containerEnv": {
     "RENVVV_PROVIDER_PROFILE": "${localEnv:RENVVV_PROVIDER_PROFILE:satvi}",
+    "RENVVV_PROVIDER_SATVI_URLS": "https://satvilab.r-universe.dev",
     "RENVVV_PROVIDER_URLS": "${localEnv:RENVVV_PROVIDER_URLS:}"
   },
   "remoteEnv": {
@@ -56,3 +57,9 @@ and use `--restore` for exact restoration.
 See the [cross-platform restore example](https://github.com/SATVILab/devcontainers/blob/main/benchmark/README.md)
 and [SATVI binary catalogue](https://github.com/SATVILab/r-binaries)
 for coverage and missing package requests.
+
+The layer-free base-image variants carry provider settings only. To build
+a project cache from a reviewed GitHub Release catalogue, use the
+[main image prewarm recipe](../approved-binaries/README.md). It keeps
+the optional catalogue separate from repository URLs and leaves the
+general images independent of SATVI.

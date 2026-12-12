@@ -6,9 +6,9 @@ for (p in c("cli", "jsonlite", "renv")) {
     install.packages(p, lib = Sys.getenv("R_LIBS_USER"))
   }
 }
-url <- "https://codeload.github.com/MiguelRodo/renvvv/tar.gz/1a748b797e9a45a6e734a58c793432e29ac82ae3"
+url <- "https://codeload.github.com/MiguelRodo/renvvv/tar.gz/5313c225f1ef89a9e5c2e4562d4e974669b6c0a9"
 archive <- tempfile(fileext = ".tar.gz")
 download.file(url, archive, mode = "wb")
-stopifnot(unname(tools::sha256sum(archive)) == "e2e6b189e16c6e625dc7fa25bed64680ea3d0b52f3012998c122bb736f858697")
+stopifnot(unname(tools::sha256sum(archive)) == "d3d4d5aa2bc9c5fbbf2a9dac523836c6265e9b864eb0ba95a261d78053342951")
 install.packages(archive, repos = NULL, type = "source", lib = Sys.getenv("R_LIBS_USER"))
 stopifnot("renvvv_prewarm_github_release_binaries" %in% getNamespaceExports("renvvv"))

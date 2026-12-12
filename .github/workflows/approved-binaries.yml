@@ -33,7 +33,7 @@ jobs:
           docker build --progress=plain --build-arg RENVVV_RELEASE_CATALOGUE=/inputs/releases.json \
             -t fallback:local .devcontainer
           docker run --rm --network none --user rstudio fallback:local sh -ec '
-            test "$RENVVV_PROVIDER_URLS" = https://satvilab.r-universe.dev
+            test "$RENVVV_PROVIDER_SATVI_URLS" = https://satvilab.r-universe.dev
             test ! -e /inputs
             test ! -e /tmp/tools
             test -n "$(find /renv/cache -path "*/digest/0.6.37/*/digest/DESCRIPTION" -print -quit)"'
