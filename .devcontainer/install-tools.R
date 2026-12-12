@@ -1,4 +1,4 @@
-# Only used when a build explicitly opts in to a release catalogue.
+# Only used with opt-in project lockfiles or an approved catalogue.
 # Keep the provisioning library separate from project and image-tool pins.
 options(repos = c(CRAN = "https://cloud.r-project.org"), timeout = 300)
 for (p in c("cli", "jsonlite", "renv")) {

@@ -1,6 +1,7 @@
 # BuildKit mounts the reviewed inputs read-only. No per-package URLs.
 catalogue <- Sys.getenv("RENVVV_RELEASE_CATALOGUE")
-stopifnot(nzchar(catalogue), Sys.getenv("RENVVV_PROVIDER_PROFILE") != "none")
+if (!nzchar(catalogue)) catalogue <- NULL
+stopifnot(Sys.getenv("RENVVV_PROVIDER_PROFILE") != "none")
 locks <- c("/inputs/renv-fixture/renv.lock", Sys.glob("/inputs/locks/*/renv.lock"))
 before <- tools::md5sum(locks)
 stopifnot(!anyNA(before))

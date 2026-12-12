@@ -37,6 +37,13 @@ jobs:
             test ! -e /inputs
             test ! -e /tmp/tools
             test -n "$(find /renv/cache -path "*/digest/0.6.37/*/digest/DESCRIPTION" -print -quit)"'
+      - name: Warm local locks from upstream with no catalogue
+        run: |
+          mkdir -p .devcontainer/locks/test
+          cp .devcontainer/renv-fixture/renv.lock .devcontainer/locks/test/renv.lock
+          docker build --progress=plain --build-arg RENVVV_PROVIDER_PROFILE=auto \
+            -t upstream:local .devcontainer 2>&1 | tee "$RUNNER_TEMP/upstream.log"
+          grep -F "test exact pass complete final complete" "$RUNNER_TEMP/upstream.log"
       - name: Check the opt-out ignores even an inaccessible catalogue
         run: |
           docker build --build-arg RENVVV_PROVIDER_PROFILE=none \
