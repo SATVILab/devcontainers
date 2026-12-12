@@ -25,7 +25,7 @@ jobs:
     container:
       image: ${{ matrix.image }}
     env:
-      SCOPE: ${{ inputs.scope || 'small' }}
+      SCOPE: ${{ inputs.scope || 'flowCore' }}
       BIOC: ${{ matrix.bioc }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

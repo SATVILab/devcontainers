@@ -40,7 +40,7 @@ report <- do.call(rbind, lapply(rows, function(x) {
   loaded <- identical(x$usability$loadability, "loadable")
   if (loaded) {
     stopifnot(file.exists(file.path(path, "DESCRIPTION")),
-              as.character(packageVersion(x$package, lib.loc = library)) == x$actual_version)
+              read.dcf(file.path(path, "DESCRIPTION"), "Version")[1, 1] == x$actual_version)
     if (nzchar(Sys.readlink(path))) stopifnot(startsWith(normalizePath(path), paste0(cache, "/")))
   }
   data.frame(package = x$package, requested = records[[x$package]]$Version,
