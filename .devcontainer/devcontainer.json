@@ -1,7 +1,16 @@
 {
-  "name": "BioConductor Release 3.23",
+  "name": "R 4.6.2 and Bioconductor 3.24",
   "build": { "dockerfile": "Dockerfile" },
   "containerUser": "rstudio",
+  "onCreateCommand": ["setupmjr", "r"],
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "r.rterm.linux": "arf",
+        "r.bracketedPaste": true
+      }
+    }
+  },
   "features": {
     "ghcr.io/devcontainers/features/common-utils:2": {
         "username": "rstudio",
@@ -10,13 +19,17 @@
         "installSsl": false
     },
     "ghcr.io/MiguelRodo/DevContainerFeatures/build-info:1.4.2": {},
-    "ghcr.io/MiguelRodo/DevContainerFeatures/utils:1.2.2": {},
+    "ghcr.io/MiguelRodo/DevContainerFeatures/utils:1.2.2": {
+      "reposVersion": "2.10.0",
+      "setupmjrVersion": "0.14.0"
+    },
+    "ghcr.io/miguelrodo/devcontainerfeatures/renv-cache:1.18.1": {},
     "ghcr.io/rocker-org/devcontainer-features/apt-packages:1": {
       "packages": "xvfb,vim,libcurl4-openssl-dev,libsecret-1-dev,jq,qpdf"
     },
     "ghcr.io/rocker-org/devcontainer-features/r-rig:2": {
       "version": "none",
-      "arfVersion": "latest",
+      "arfVersion": "0.7.2",
       "vscodeRSupport": "none"
     },
     "ghcr.io/rocker-org/devcontainer-features/quarto-cli:1": {
