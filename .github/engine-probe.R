@@ -2,10 +2,16 @@
 # 0.9.0 from the legacy Feature with explicit support for the pinned engine.
 ref <- "1ca554e79ff7d075de9742ad777ce3f698098f6e"
 store <- Sys.getenv("RENVVV_TOOL_DIR")
+stopifnot(length(Sys.glob(file.path(store, "*", "engine-*", "engine.rds"))) == 1L)
 engine <- renvvv::renvvv_provisioner(store, ref = ref, backend = "pak", offline = TRUE)
 stopifnot(identical(engine$pak_version, "0.11.2"), identical(engine$commit, ref),
           file.access(engine$library, 2L) != 0L)
-options(renvvv.pak_renv_ref = ref, renvvv.provision_renv = TRUE)
+candidate <- identical(commandArgs(TRUE), "candidate")
+if (candidate) {
+  stopifnot(startsWith(find.package("renvvv"), "/opt/test-renvvv/"))
+} else {
+  options(renvvv.pak_renv_ref = ref, renvvv.provision_renv = TRUE)
+}
 root <- tempfile()
 dir.create(root)
 setwd(root)
@@ -29,10 +35,10 @@ renv::lockfile_write(lock, "renv.lock")
 before <- tools::md5sum("renv.lock")
 lib <- file.path(root, "library")
 dir.create(lib)
-result <- renvvv::renvvv_restore(
-  backend = "auto", details = TRUE, prefer_binaries = FALSE,
-  args_restore = list(project = root, library = lib)
-)
+args <- list(details = TRUE, prefer_binaries = FALSE,
+             args_restore = list(project = root, library = lib))
+if (!candidate) args$backend <- "auto"
+result <- do.call(renvvv::renvvv_restore, args)
 print(result[c("status", "selected_backend", "effective_backends")])
 stopifnot(identical(result$status, "complete"), identical(result$provisioner$commit, ref),
           identical(result$selected_backend, "pak"), "pak" %in% result$effective_backends,

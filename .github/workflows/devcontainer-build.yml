@@ -55,6 +55,19 @@ jobs:
           imageName: local/devcontainers-offline-check
           imageTag: ci
           push: never
+      - name: Test new renvvv defaults in a disposable child image
+        run: |
+          docker build -t local/devcontainers-engine-check:ci - <<'DOCKERFILE'
+          FROM local/devcontainers-offline-check:ci
+          USER root
+          ENV R_LIBS_USER=/opt/test-renvvv
+          RUN mkdir "$R_LIBS_USER" && \
+              curl -fsSL --retry 2 https://codeload.github.com/MiguelRodo/renvvv/tar.gz/ed8de91ec6234927e86f45406c728c6be3c89074 -o /tmp/renvvv.tar.gz && \
+              echo 'aa232e2be8583968eecacbf9a9e638c9b890be9a9beb09c4eb3bae824432dc2f  /tmp/renvvv.tar.gz' | sha256sum -c - && \
+              R CMD INSTALL -l "$R_LIBS_USER" /tmp/renvvv.tar.gz
+          DOCKERFILE
+          docker run --rm --network none --user rstudio --entrypoint Rscript -i \
+            local/devcontainers-engine-check:ci --vanilla - candidate < .github/engine-probe.R
       - name: Verify pak and the isolated engine as a non-root user offline
         run: |
           docker run --rm --network none --user rstudio --entrypoint Rscript -i \

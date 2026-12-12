@@ -16,6 +16,7 @@ RUN --mount=type=bind,target=/inputs --mount=type=tmpfs,target=/tmp \
     set -eu; \
     export R_LIBS_USER=/tmp/tools RENV_PATHS_ROOT=/tmp/renv; \
     mkdir -p "$R_LIBS_USER"; \
+    install -d -m 0755 /opt/renvvv "$RENVVV_TOOL_DIR"; \
     Rscript --vanilla /inputs/runtime-tools.R; \
     chmod -R a+rX,go-w "$RENVVV_TOOL_DIR"; \
     set -- /inputs/locks/*/renv.lock; \
