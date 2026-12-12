@@ -2,10 +2,11 @@
 # for this project's profile when several cached builds share the same name.
 pins <- read.delim("/fixture/requested.tsv", header = FALSE, colClasses = "character")
 requested <- setNames(pins$V2, pins$V1)
+stopifnot(!anyDuplicated(names(requested)), requested[["CytoML"]] == "2.10.0")
 cat(R.version.string, R.version$platform, "Bioconductor", Sys.getenv("BIOCONDUCTOR_VERSION"), "\n")
 print(.libPaths())
 metadata <- system("find / -xdev -type f -path '*/Meta/package.rds' -print", intern = TRUE)
-stopifnot(is.null(attr(metadata, "status")))
+stopifnot(is.null(attr(metadata, "status")), length(metadata) > 0L)
 dirs <- dirname(dirname(metadata))
 dirs <- dirs[basename(dirs) %in% names(requested)]
 versions <- vapply(dirs, function(path) read.dcf(file.path(path, "DESCRIPTION"), "Version")[1, 1], "")
@@ -20,6 +21,8 @@ print(cache[cache$package %in% c("CytoML", "flowWorkspace", "flowCore", "cytolib
 lib <- tempfile()
 stopifnot(dir.create(lib))
 selected <- cache[cache$chosen, ]
+cat(length(requested), "locked names,", nrow(cache), "installed directories,",
+    nrow(selected), "distinct matching names,", sum(selected$exact), "matching versions.\n")
 stopifnot(all(file.symlink(selected$location, file.path(lib, selected$package))))
 .libPaths(c(lib, .libPaths()))
 if (!length(find.package("CytoML", quiet = TRUE))) {
