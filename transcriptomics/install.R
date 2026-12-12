@@ -1,4 +1,5 @@
-options(timeout=150, Ncpus=2L)
+options(timeout=180, Ncpus=2L,
+        HTTPUserAgent=paste0("R/",getRversion()," ",getOption("HTTPUserAgent")))
 series <- Sys.getenv("TRANSCRIPTOMICS_SERIES")
 stopifnot(series %in% c("historical","current"))
 older <- series=="historical"
@@ -19,11 +20,22 @@ packages <- scan(text="Boruta crayon fastshap plyr pROC sva caret class DALEX DA
   reticulate rsample SHAPforxgboost shapviz stringr tibble tidyr vip yardstick xgboost
   ggpubr ggplot2 digest",what="",quiet=TRUE)
 install_missing <- function(pkgs,repos) {
+  index <- available.packages(repos=repos)
+  if (!older) {
+    # Keep the snapshot versions, preferring matching precompiled builds.
+    bins <- available.packages(repos="https://cran.r-universe.dev/bin/linux/resolute-x86_64/4.6/")
+    same <- intersect(rownames(index),rownames(bins))
+    same <- same[index[same,"Version"]==bins[same,"Version"] &
+                   startsWith(index[same,"Repository"],mirror)]
+    common <- intersect(colnames(index),colnames(bins))
+    index[same,common] <- bins[same,common,drop=FALSE]
+    message("Matching binaries: ",length(same))
+  }
   for (attempt in 1:3) {
     need <- setdiff(pkgs,rownames(installed.packages()))
     if (!length(need)) return(invisible(NULL))
     message("Installing ",paste(need,collapse=" "))
-    install.packages(need,repos=repos)
+    install.packages(need,repos=repos,available=index)
   }
   missing <- setdiff(pkgs,rownames(installed.packages()))
   if(length(missing)) stop("Still missing ",paste(missing,collapse=" "))
