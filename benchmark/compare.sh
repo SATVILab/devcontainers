@@ -28,7 +28,7 @@ DOCKER
     # Test the exact integration commit before the package release, using
     # only the image tool directory. Never install into the project.
     cat >> "$dir/src/Dockerfile" <<'PATCH'
-RUN curl -fsSL --retry 1 https://github.com/MiguelRodo/renvvv/archive/9651323c43a385f6c31911aea1b0e52460f3b890.tar.gz -o /tmp/tool.tar.gz && Rscript --vanilla -e 'lib <- dirname(readRDS("/usr/local/share/renv-cache/tools.rds")[["renvvv"]]); install.packages("/tmp/tool.tar.gz",lib=lib,repos=NULL,type="source"); stopifnot(packageVersion("renvvv",lib.loc=lib)=="0.10.2")'
+RUN curl -fsSL --retry 1 https://github.com/MiguelRodo/renvvv/archive/da778e9c20696d1f482922cd19ecfba9b69f003b.tar.gz -o /tmp/tool.tar.gz && Rscript --vanilla -e 'lib <- dirname(readRDS("/usr/local/share/renv-cache/tools.rds")[["renvvv"]]); install.packages("/tmp/tool.tar.gz",lib=lib,repos=NULL,type="source"); stopifnot(packageVersion("renvvv",lib.loc=lib)=="0.10.3")'
 PATCH
   fi
   docker build --progress=plain -t "restore-$setup:$bioc" "$dir/src" 2>&1 |tee "$out/$setup-build.log"
@@ -43,7 +43,7 @@ measure() {
     -v "$dir/project:/workspaces/project" -v "restore-$setup-$GITHUB_RUN_ID:/renv/runtime" \
     -v "$PWD/benchmark:/checks:ro" -w /workspaces/project "restore-$setup:$bioc" \
     bash -c 'start=$(date +%s)
-      timeout -k 30 "$1" renv-cache-restore "$2"
+      timeout --signal=INT -k 30 "$1" renv-cache-restore "$2"
       status=$?
       echo "restore_seconds=$(( $(date +%s) - start ))"
       Rscript --no-init-file --no-site-file /checks/inventory.R || exit 125
@@ -65,7 +65,7 @@ for setup in new old; do
   dir=$(mktemp -d)
   case $setup in
     old) revision=b5b02e1bb198df701a09d8b1b0d4c2f5d803c9e7; option=--restore ;;
-    new) revision=246721ccd0ff9e507b6d134484d922190e9f0487; option=--development ;;
+    new) revision=9f925297f8ec8023d3aeda982794cc4a3351360e; option=--development ;;
   esac
   prepare "$setup" "$revision" "$dir"
   measure "$setup" cold "$option" "$dir" 2700
