@@ -32,7 +32,7 @@ All tags below belong to `ghcr.io/satvilab/devcontainers-main`.
 | Use case | Tag | Base |
 | --- | --- | --- |
 | Everyday development | `v0.5.0` | Official Bioconductor 3.24 with SATVILab development tools |
-| A specific R version with minimal Bioconductor setup | `r-4.6.2-bioc-3.24` and similar tags | Rocker with BiocManager and BiocVersion |
+| A specific R and Bioconductor release | `r-4.6.2-bioc-3.24` and similar tags | Official Bioconductor in the new catalogue, Rocker in the historical catalogue |
 | A specific R version alone | `r-4.6.2` and similar tags | Rocker |
 
 ## Development tools
@@ -47,21 +47,14 @@ The image includes [renv-cache 1.18.1](https://miguelrodo.github.io/DevContainer
 The built-in cache contains a small test fixture. For offline work, prewarm
 your project's dependencies and keep `/renv/runtime` writable.
 
-## Rocker images for specific R versions
+## R base images
 
-The [R base image workflow](.github/workflows/r-images.yml) builds the latest
-patch of each R series from 3.6 through 4.6. Both `r-<r-version>` and
-`r-<r-version>-bioc-<bioconductor-version>` start from `rocker/r-ver` and
-have no project installation hooks. The [`-bioc-` variant](images/Dockerfile)
-installs BiocManager and BiocVersion to select the matching release.
-For the official Bioconductor environment with SATVILab tools, use the
-[development image](#start-a-project).
-
-A publish run smoke-tests the images and attaches `r-images.csv` to its
-[GitHub release](https://github.com/SATVILab/devcontainers/releases).
-The catalogue records exact versions, image digests and the architectures that
-passed the startup tests. R 3.6 and 4.0 are for historical projects. Current
-projr needs R 4.1 or newer.
+The [catalogue workflow](.github/workflows/r-images.yml) builds general
+Rocker and official Bioconductor images without project startup hooks.
+See the [image matrix and test results](images/README.md) for supported
+R patches, architectures, optional `-satvi` variants and historical digests.
+Check the [published catalogue](https://github.com/SATVILab/devcontainers/releases)
+before selecting a tag. The previous catalogue used Rocker for both variants.
 
 ## Adding or updating a container
 

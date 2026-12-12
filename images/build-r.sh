@@ -4,22 +4,32 @@ set -euo pipefail
 version=$(jq -er .r <<< "$ENTRY")
 base=$(jq -er .base <<< "$ENTRY")
 bioc=$(jq -er .bioc <<< "$ENTRY")
-mkdir -p images/out
+os=$(jq -er .os <<< "$ENTRY")
 platform=$(jq -er .platform <<< "$ENTRY")
 arch=${platform#linux/}
-for variant in plain bioc; do
+tag="r-$version${bioc:+-bioc-$bioc}"
+mkdir -p images/out
+for variant in general satvi; do
   suffix=
-  release=
-  if [[ "$variant" == bioc ]]; then
-    suffix="-bioc-$bioc"
-    release=$bioc
+  if [[ $variant == satvi ]]; then suffix=-satvi; fi
+  image="satvi-r:$tag$suffix-$arch"
+  docker buildx build --platform "$platform" --load -t "$image" \
+    --target "$variant" --build-arg "BASE_IMAGE=$base" images
+  layers=$(docker image inspect --format '{{json .RootFS.Layers}}' "$image")
+  if [[ $variant == general ]]; then
+    general_layers=$layers
+    docker image inspect --format '{{.Size}}' "$image" > "images/out/$tag-$arch.bytes"
+    echo "$image size $(<"images/out/$tag-$arch.bytes") bytes"
+    bash images/smoke-r.sh "$image" "$version" "$bioc" "$arch" "$os"
+    if [[ ( $bioc == 3.18 || $bioc == 3.24 ) && $arch == amd64 ]]; then
+      docker run --rm -i -w /tmp/check "$image" Rscript - < images/cytometry.R \
+        | tee "images/out/$tag-$arch.log"
+      grep '^RESULT,' "images/out/$tag-$arch.log" > "images/out/$tag-$arch.result"
+    fi
+  else
+    [[ $general_layers == "$layers" ]]
+    docker run --rm --network none "$image" sh -ec '
+      test "$RENVVV_PROVIDER_PROFILE" = satvi
+      test "$RENVVV_PROVIDER_URLS" = https://satvilab.r-universe.dev'
   fi
-  tag="r-$version$suffix-$arch"
-  docker buildx build --platform "$platform" --load -t "satvi-r:$tag" \
-    --build-arg "BASE_IMAGE=$base" --build-arg "BIOCONDUCTOR=$release" images
-  bash images/smoke-r.sh "satvi-r:$tag" "$version" "$release"
-  if [[ "${PUBLISH:-false}" == true ]]; then
-    docker save "satvi-r:$tag" | gzip -1 > "images/out/$tag.tar.gz"
-  fi
-  docker image rm "satvi-r:$tag"
 done
