@@ -1,6 +1,13 @@
 {
   "name": "R 4.6.2 and Bioconductor 3.24",
-  "build": { "dockerfile": "Dockerfile" },
+  "build": {
+    "dockerfile": "Dockerfile",
+    "args": {
+      "RENVVV_PROVIDER_PROFILE": "${localEnv:RENVVV_PROVIDER_PROFILE:custom}",
+      "RENVVV_PROVIDER_URLS": "${localEnv:RENVVV_PROVIDER_URLS:}",
+      "RENVVV_RELEASE_CATALOGUE": "${localEnv:RENVVV_RELEASE_CATALOGUE:}"
+    }
+  },
   "containerUser": "rstudio",
   "onCreateCommand": ["setupmjr", "r"],
   "customizations": {
