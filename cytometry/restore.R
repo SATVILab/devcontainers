@@ -43,28 +43,37 @@ options(renvvv.providers = function() {
   providers
 })
 cat("Exact restore of", length(pkgs), "records from", length(records), "\n")
-elapsed <- system.time(result <- renvvv::renvvv_restore(
-  binary_policy = "exact", backend = "native", details = TRUE,
-  skip = setdiff(names(records), pkgs),
-  args_restore = list(project = getwd(), library = lib)
-))
+# Use the archive planner from the exact pinned tooling commit, then make one
+# native renv transaction. On failure discard this container, never retry the
+# verified binaries as source merely because another package failed.
+dir.create("downloads")
+elapsed <- system.time({
+  plan <- renvvv:::.policy_plan(lock, lib, "exact", TRUE, setdiff(names(records), pkgs),
+                                 normalizePath("downloads"))
+  target <- lock
+  target$Packages <- plan$records[pkgs]
+  stopifnot(!length(intersect(pkgs, plan$blocked)))
+  urls <- plan$repositories
+  urls["BioCsoft"] <- paste0("https://bioconductor.org/packages/", bioc, "/bioc")
+  target$R$Repositories <- as.list(urls)
+  options(pkgType = "source", renv.config.install.shortcuts = FALSE,
+          renv.bioconductor.repos = urls["BioCsoft"])
+  print(table(plan$acquisition[pkgs]))
+  cat("Source candidates:", pkgs[plan$acquisition[pkgs] == "source"], "\n")
+  renv::restore(project = getwd(), library = lib, lockfile = target,
+                packages = pkgs, repos = urls, prompt = FALSE,
+                strict = TRUE, retry = FALSE, transactional = FALSE)
+})
 print(elapsed)
-rows <- Filter(function(x) x$package %in% pkgs, result$packages)
-report <- do.call(rbind, lapply(rows, function(x) {
-  r <- records[[x$package]]
-  data.frame(package = x$package, requested = r$Version, actual = x$actual_version,
-             acquisition = x$acquisition, outcome = x$outcome, origin = x$origin,
-             compiled = x$acquisition == "source" && identical(r$NeedsCompilation, "yes"),
-             loaded = identical(x$usability$loadability, "loadable"))
+report <- do.call(rbind, lapply(pkgs, function(p) {
+  r <- records[[p]]
+  desc <- read.dcf(file.path(lib, p, "DESCRIPTION"))[1, ]
+  stopifnot(desc["Package"] == p, desc["Version"] == r$Version)
+  if (r$Source == "GitHub") stopifnot(desc["RemoteSha"] == r$RemoteSha)
+  origin <- if (r$Source == "GitHub") r$RemoteSha else plan$repo_of[[p]]
+  data.frame(package = p, requested = r$Version, actual = unname(desc["Version"]),
+             acquisition = plan$acquisition[[p]], origin = origin,
+             compiled = plan$acquisition[[p]] == "source" && identical(r$NeedsCompilation, "yes"))
 }))
 print(report, row.names = FALSE)
 write.csv(report, "/out/packages.csv", row.names = FALSE)
-stopifnot(setequal(report$package, pkgs), all(report$loaded),
-          all(report$requested == report$actual))
-for (p in pkgs) {
-  desc <- read.dcf(file.path(lib, p, "DESCRIPTION"))[1, ]
-  stopifnot(desc["Version"] == records[[p]]$Version)
-  if (records[[p]]$Source == "GitHub") {
-    stopifnot(desc["RemoteSha"] == records[[p]]$RemoteSha)
-  }
-}

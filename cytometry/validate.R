@@ -2,6 +2,7 @@
 pins <- read.csv("packages.csv", colClasses = "character")
 for (i in seq_len(nrow(pins))) {
   pkg <- pins$package[i]
+  loadNamespace(pkg)
   location <- find.package(pkg)
   stopifnot(identical(location, file.path("/opt/cytometry/library", pkg)),
             read.dcf(file.path(location, "DESCRIPTION"), "Version")[1, 1] == pins$requested[i])
