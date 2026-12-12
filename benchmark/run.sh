@@ -29,12 +29,4 @@ echo "$checksum  $lock" | sha256sum -c -
 export RENVVV_PROVIDER_PROFILE=none
 mkdir "$root/cache"
 echo 'lock,phase,policy,seconds,hits,binaries,sources,compiled_sources,deviations,failed,excluded'
-status=0
-steps=('cold exact_or_newer' 'warm exact_or_newer' 'retry exact')
-if [[ ${2-} == COMPASS ]]; then steps=('cold exact' 'warm exact'); fi
-for step in "${steps[@]}"; do
-  read -r phase policy <<< "$step"
-  Rscript --vanilla benchmark/restore.R "$lock" "$root/cache" "$policy" "$phase" "${packages[@]}" || status=1
-done
-du -sb "$root/cache"
-exit "$status"
+Rscript --vanilla benchmark/check.R "$lock" "$root/cache"
