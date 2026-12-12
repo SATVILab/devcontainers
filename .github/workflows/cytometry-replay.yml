@@ -1,7 +1,7 @@
 name: Replay archived CytoML images
 on:
   pull_request:
-    paths: ['cytometry/replay.sh', 'cytometry/reinstall.sh', 'cytometry/audit.R', '.github/workflows/cytometry-replay.yml']
+    paths: ['cytometry/replay/**', '.github/workflows/cytometry-replay.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,7 +31,7 @@ jobs:
           artifact-ids: ${{ matrix.artifact }}
           merge-multiple: true
       - name: Replay offline
-        run: bash cytometry/replay.sh "${{ matrix.profile }}"
+        run: bash cytometry/replay/replay.sh "${{ matrix.profile }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

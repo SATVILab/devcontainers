@@ -16,5 +16,5 @@ Rscript --vanilla -e '
 '
 # Use the original mount path for the embedded validator's path assertions.
 mv /tmp/fresh/CytoML library/
-CYTOMETRY_REPORT=/results/reinstalled.csv Rscript --vanilla validate.R
-cmp /results/default-1.csv /results/reinstalled.csv
+CYTOMETRY_REPORT=/results/reinstalled.csv Rscript --vanilla /checks/reference.R
+cmp /results/serial-1.csv /results/reinstalled.csv

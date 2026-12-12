@@ -1,5 +1,15 @@
 # Reproduce a historical CytoML workspace
 
+**Use the [single-thread launcher](serial.sh) for the retained images.**
+The original ACS image gave incorrect counts on one Intel Xeon 6975P-C
+runner with default math library settings. Four runs gave 41,930 CD3+
+events. All eight runs with both `OPENBLAS_NUM_THREADS=1` and
+`OMP_NUM_THREADS=1` gave 54,483, matching the StimGate calculation.
+See the [same-image comparison](https://github.com/SATVILab/devcontainers/actions/runs/48967504786/job/150610552064).
+The settings must be applied before starting R. They do not establish
+which underlying library caused the discrepancy. Do not interpret results
+from previous default-thread runs without comparing gates again.
+
 The [validation workflow](../.github/workflows/cytometry.yml) uses the
 pinned Linux amd64 [official Bioconductor bases](../images/r-versions.json).
 Run a candidate in a fresh checkout from the repository root with Bash,
@@ -10,8 +20,10 @@ bash cytometry/test.sh 3.16
 ```
 
 Choose one profile per checkout. The script writes `out/`, `fixture/`,
-logs and, for the main profiles, a compressed Docker archive. It never
-pushes an image or creates a package release.
+logs and, for the main profiles, a compressed Docker archive. PR checks
+always perform a fresh restore but skip the large archives. Only a manual
+workflow run uploads verified candidate images. The workflow never pushes
+a registry image or creates a package release.
 
 | Profile | Lockfile | R | OS | CytoML | Hard dependencies including CytoML |
 | --- | --- | --- | --- | --- | ---: |
@@ -64,7 +76,15 @@ dereferenced. Two offline R processes load the public control in the
 [fixture protocol](fixture.md), check the hierarchy and compare event
 membership. `out/gates.csv` records all counts and differences. Review
 those differences before interpreting scientific results, even when
-the two fresh processes agree exactly.
+the two fresh processes agree exactly. The [reference check](replay/reference.R)
+requires exact agreement at all 24 nodes with the independent ACS main and
+StimGate calculations from the initial run. Both calculations matched ten
+historical R counts and two FlowJo counts exactly. The maximum absolute
+difference from FlowJo in parent fractions was 0.0028393. The initial
+[FlowSOM failure](https://github.com/SATVILab/devcontainers/actions/runs/48966609136/job/150607710917)
+also gave 41,930 CD3+ events. Its unchanged [fresh rerun](https://github.com/SATVILab/devcontainers/actions/runs/48966609136/job/150609561959)
+matched all 24 counts. A passing repeat alone cannot guarantee that earlier
+analysis results are safe.
 
 ## Recover a retained candidate
 
@@ -72,10 +92,12 @@ Download the [ACS image](https://github.com/SATVILab/devcontainers/actions/runs/
 or [StimGate image](https://github.com/SATVILab/devcontainers/actions/runs/48966609136/artifacts/16612784461)
 from [the pinned run](https://github.com/SATVILab/devcontainers/actions/runs/48966609136).
 These artifacts expire on 12 March 2027. Extract the ZIP in a fresh checkout.
-Run `bash cytometry/replay.sh 3.16` or `bash cytometry/replay.sh 3.20` to
+Run `bash cytometry/replay/replay.sh 3.16` or `bash cytometry/replay/replay.sh 3.20` to
 verify the archive SHA-256, image ID, original lock checksum, package and
 Git revisions. The [replay workflow](../.github/workflows/cytometry-replay.yml)
-also checks repeated gates across math library settings. On StimGate it verifies
+requires the supported serial runs to pass and compares Haswell when
+available. It also probes the unsupported original defaults and warns
+if they reproduce the known ACS discrepancy. Any new mismatch fails. On StimGate it verifies
 the upstream source digest and re-installs the normalized CytoML binary
 into an empty library in a disposable offline container. Only logs and
 metadata leave that container.
@@ -91,7 +113,7 @@ sha256sum -c SHA256SUMS
 docker load -i cytometry.tar.gz
 tag=cytometry:3.16
 test "$(docker image inspect --format '{{.Id}}' "$tag")" = "$(awk 'NR == 1 {print $1}' image.txt)"
-docker run --rm --network none "$tag" Rscript --vanilla -e 'library(CytoML); sessionInfo()'
+bash cytometry/serial.sh "$tag" Rscript --vanilla -e 'library(CytoML); sessionInfo()'
 ```
 
 Set `tag=cytometry:3.20` for StimGate. The two public files are external
@@ -102,7 +124,7 @@ mkdir -p fixture
 for file in manual.xml CytoTrol_CytoTrol_1.fcs; do
   curl -fsSL "https://raw.githubusercontent.com/RGLab/flowWorkspaceData/cb0c7218b7259df031ba570621f2f3dca030a494/inst/extdata/$file" -o "fixture/$file"
 done
-docker run --rm --network none -v "$PWD/fixture:/fixture:ro" "$tag" Rscript --vanilla validate.R
+bash cytometry/serial.sh -v "$PWD/fixture:/fixture:ro" -v "$PWD/cytometry/replay:/checks:ro" "$tag" Rscript --vanilla /checks/reference.R
 ```
 
 Before any wider distribution, review the source and licensing of each
