@@ -2,11 +2,11 @@
 
 **For most R and Bioconductor projects, use `ghcr.io/satvilab/devcontainers-main:v0.5.0`.**
 SATVILab builds this [dev container](https://containers.dev/) on the
-[Configure optional release binaries and verify an offline image build](approved-binaries/README.md).
-
 [official Bioconductor 3.24 image](.devcontainer/Dockerfile) with R 4.6.2.
 It adds Quarto with TinyTeX, the arf R console, a shared renv package cache
 and tools for setting up projects and cloning repositories.
+
+[Configure optional release binaries and verify an offline image build](approved-binaries/README.md).
 
 ## Start a project
 
