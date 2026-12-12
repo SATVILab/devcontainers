@@ -1,7 +1,7 @@
 name: Exact CytoML validation
 on:
   pull_request:
-    paths: ['cytometry/**', '.github/workflows/cytometry.yml']
+    paths: ['cytometry/*.R', 'cytometry/*.sh', 'cytometry/Dockerfile', '.github/workflows/cytometry.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,19 +12,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        bioc: ['3.16', '3.20']
+        profile: ['3.16', '3.16-flowsom', '3.20']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - name: Restore exact dependencies and validate FlowJo offline
-        run: bash cytometry/test.sh "${{ matrix.bioc }}"
+        run: bash cytometry/test.sh "${{ matrix.profile }}"
       - name: Retain only verified images
+        if: matrix.profile != '3.16-flowsom'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: cytometry-${{ matrix.bioc }}-amd64
+          name: cytometry-${{ matrix.profile }}-amd64
           compression-level: 0
-          retention-days: 30
+          retention-days: 90
           if-no-files-found: error
           path: |
             cytometry.tar.gz
@@ -33,10 +34,12 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: evidence-${{ matrix.bioc }}-amd64
+          name: evidence-${{ matrix.profile }}-amd64
           path: |
             restore.log
             validation.log
             out/packages.csv
+            out/build.txt
+            out/gates.csv
             image.txt
             SHA256SUMS

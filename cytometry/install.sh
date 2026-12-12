@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
-case "$BIOCONDUCTOR_VERSION" in
+case "$1" in
+  3.16-flowsom)
+    revision=CompACSCyTOFTCells/8ed33b304fc75c73010a5b1abdcfc5575c6e6865
+    path=.devcontainer/renv/DataTidyACSCyTOFCytokinesTCells-flowsom_renv_profile/renv.lock
+    checksum=9795fc72bd343e32b2398ad88afd1cd016b9e1960102b6c396f45df186837d57
+    ;;
   3.16)
     revision=CompACSCyTOFTCells/8ed33b304fc75c73010a5b1abdcfc5575c6e6865
     path=.devcontainer/renv/DataTidyACSCyTOFCytokinesTCells-main_renv_profile/renv.lock
@@ -13,6 +18,7 @@ case "$BIOCONDUCTOR_VERSION" in
     ;;
   *) exit 2 ;;
 esac
+export MAKEFLAGS=-j2 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 export R_LIBS_USER=/tmp/tools RENV_PATHS_ROOT=/tmp/state RENV_PATHS_CACHE=/tmp/cache
 export RENV_CONFIG_CONSENT=TRUE RENV_CONFIG_AUTOLOADER_ENABLED=FALSE RENVVV_PROVIDER_PROFILE=none
 mkdir /tmp/tools /tmp/restore /tmp/cache
@@ -28,3 +34,19 @@ echo "$checksum  renv.lock" | sha256sum -c -
 cp -aL library /out/library
 cp renv.lock /out/
 du -sb /out/library
+{
+  printf 'Project source %s/%s\nLock SHA256 %s\n' "$revision" "$path" "$checksum"
+  R --version | sed -n "1,2p"
+  gcc --version | sed -n "1p"
+  g++ --version | sed -n "1p"
+  for key in CC CXX CXX11 CXX14 CXX17 CXXFLAGS; do
+    echo "$key $(R CMD config "$key")"
+  done
+  grep -E '^(Package|Version|Built|git_branch|git_last_commit|License|Author):' /out/library/CytoML/DESCRIPTION
+  # Hash the exact installed tree without timestamps. Recreate it from the image
+  # for audit. No standalone package is uploaded or added to a repository.
+  file="CytoML_$(awk '/^Version:/ {print $2}' /out/library/CytoML/DESCRIPTION).tar.gz"
+  tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -C /out/library -cf - CytoML | gzip -n > "$file"
+  wc -c "$file"
+  sha256sum "$file"
+} | tee /out/build.txt
