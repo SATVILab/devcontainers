@@ -1,0 +1,32 @@
+name: Historical FlowJo reference
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['flowjo-reference/**', '.github/workflows/flowjo-reference.yml']
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Inspect the archived image and gate the public control offline
+        run: bash flowjo-reference/run.sh
+      - name: Distinguish inventory from a completed gating run
+        run: |
+          if grep -qx 'CytoML absent' reference-output/status.txt; then
+            echo "Archived image has no CytoML installation. No gates were computed." >> "$GITHUB_STEP_SUMMARY"
+          else
+            grep -qx 'Public control validated' reference-output/status.txt
+            echo "Archived image reproduced the public control within tolerance." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: flowjo-reference
+          path: reference-output/
+          retention-days: 30
+          if-no-files-found: error
