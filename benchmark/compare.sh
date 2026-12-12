@@ -24,6 +24,13 @@ USER root
 COPY . /tmp/feature/
 RUN cd /tmp/feature && _REMOTE_USER=rstudio bash install.sh
 DOCKER
+  if [[ $setup == new ]]; then
+    # Test the exact integration commit before the package release, using
+    # only the image tool directory. Never install into the project.
+    cat >> "$dir/src/Dockerfile" <<'PATCH'
+RUN curl -fsSL --retry 1 https://github.com/MiguelRodo/renvvv/archive/9651323c43a385f6c31911aea1b0e52460f3b890.tar.gz -o /tmp/tool.tar.gz && Rscript --vanilla -e 'lib <- dirname(readRDS("/usr/local/share/renv-cache/tools.rds")[["renvvv"]]); install.packages("/tmp/tool.tar.gz",lib=lib,repos=NULL,type="source"); stopifnot(packageVersion("renvvv",lib.loc=lib)=="0.10.2")'
+PATCH
+  fi
   docker build --progress=plain -t "restore-$setup:$bioc" "$dir/src" 2>&1 |tee "$out/$setup-build.log"
   sudo chown -R 1000:1000 "$dir/project"
 }
@@ -47,18 +54,20 @@ measure() {
   cmp "$lock" "$dir/project/renv.lock"
   local logfile="$out/$setup-$phase.log"
   tail -n 12 "$logfile"
+  grep -E '\[INFO\] Restore:|^Locked |^Different |^Error:|^Missing ' "$logfile" | tail -n 5 >> "$GITHUB_STEP_SUMMARY" || true
+  if [[ $status == 125 ]] || ! grep -q '^Locked ' "$logfile"; then return 1; fi
   local wall bytes
   wall=$(sed -n 's/^restore_seconds=//p' "$logfile")
   bytes=$(sed -n 's/^cache_bytes=//p' "$logfile")
   echo "$setup,$phase,${wall:-$elapsed},$status,${bytes:-NA}" |tee -a "$out/times.csv"
 }
-for setup in old new; do
+for setup in new old; do
   dir=$(mktemp -d)
   case $setup in
     old) revision=b5b02e1bb198df701a09d8b1b0d4c2f5d803c9e7; option=--restore ;;
-    new) revision=14b767469dfab4fc03def3c3ebea92b007345d09; option=--development ;;
+    new) revision=246721ccd0ff9e507b6d134484d922190e9f0487; option=--development ;;
   esac
   prepare "$setup" "$revision" "$dir"
-  measure "$setup" cold "$option" "$dir" 2400
+  measure "$setup" cold "$option" "$dir" 2700
   measure "$setup" rebuild "$option" "$dir" 1200
 done
