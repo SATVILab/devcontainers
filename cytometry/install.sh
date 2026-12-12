@@ -27,7 +27,8 @@ curl -fsSL --retry 3 "https://raw.githubusercontent.com/SATVILab/$revision/$path
 echo "$checksum  renv.lock" | sha256sum -c -
 trap 'echo "$checksum  renv.lock" | sha256sum -c -' EXIT
 Rscript --vanilla -e 'install.packages(c("renv","cli"), repos = "https://cloud.r-project.org")'
-curl -fsSL --retry 3 https://github.com/MiguelRodo/renvvv/archive/bfd7d9707358417cb30ffcc5d9d43f7218b735b3.tar.gz -o /tmp/tool.tar.gz
+curl -fsSL --retry 3 https://github.com/MiguelRodo/renvvv/releases/download/v0.10.0/renvvv_0.10.0.tar.gz -o /tmp/tool.tar.gz
+echo "f27286b9258af5e12fbedaf098424ef71b72a16a8871af94b7379e799cf8ce8d  /tmp/tool.tar.gz" | sha256sum -c -
 R CMD INSTALL /tmp/tool.tar.gz
 Rscript --vanilla /src/restore.R
 echo "$checksum  renv.lock" | sha256sum -c -

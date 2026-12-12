@@ -43,7 +43,7 @@ options(renvvv.providers = function() {
   providers
 })
 cat("Exact restore of", length(pkgs), "records from", length(records), "\n")
-# Use the archive planner from the exact pinned tooling commit, then make one
+# Use the archive planner from the exact pinned tooling release, then make one
 # native renv transaction. On failure discard this container, never retry the
 # verified binaries as source merely because another package failed.
 dir.create("downloads")
