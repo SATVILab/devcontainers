@@ -1,7 +1,7 @@
 name: Exact CytoML validation
 on:
   pull_request:
-    paths: ['cytometry/*.R', 'cytometry/*.sh', 'cytometry/Dockerfile', '.github/workflows/cytometry.yml']
+    paths: ['cytometry/*.R', 'cytometry/replay/reference.R', 'cytometry/*.sh', 'cytometry/Dockerfile', '.github/workflows/cytometry.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,9 +18,11 @@ jobs:
         with:
           persist-credentials: false
       - name: Restore exact dependencies and validate FlowJo offline
+        env:
+          SAVE_IMAGE: ${{ github.event_name == 'workflow_dispatch' }}
         run: bash cytometry/test.sh "${{ matrix.profile }}"
       - name: Retain only verified images
-        if: matrix.profile != '3.16-flowsom'
+        if: github.event_name == 'workflow_dispatch' && matrix.profile != '3.16-flowsom'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: cytometry-${{ matrix.profile }}-amd64

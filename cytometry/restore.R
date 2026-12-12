@@ -72,8 +72,10 @@ report <- do.call(rbind, lapply(pkgs, function(p) {
   if (r$Source == "GitHub") stopifnot(desc["RemoteSha"] == r$RemoteSha)
   origin <- if (r$Source == "GitHub") r$RemoteSha else plan$repo_of[[p]]
   data.frame(package = p, requested = r$Version, actual = unname(desc["Version"]),
-             acquisition = plan$acquisition[[p]], origin = origin,
-             compiled = plan$acquisition[[p]] == "source" && identical(r$NeedsCompilation, "yes"))
+             planned = plan$acquisition[[p]], origin = origin,
+             repository = unname(desc["Repository"]), remote = unname(desc["RemoteRepos"]),
+             built = unname(desc["Built"]),
+             native_library = length(list.files(file.path(lib, p, "libs"), pattern = "[.]so$")) > 0L)
 }))
 print(report, row.names = FALSE)
 write.csv(report, "/out/packages.csv", row.names = FALSE)
