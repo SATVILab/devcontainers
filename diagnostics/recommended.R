@@ -16,6 +16,12 @@ repos <- c(CRAN="https://cloud.r-project.org")
 options(repos=repos,pkgType="source",renv.config.install.shortcuts=FALSE)
 tryCatch({
   if(mode=="staged"){
+trace(".policy_origin",where=asNamespace("renvvv"),exit=quote({
+ if (record$Package=="MASS") {
+  cat("diagnostic origin",repository,path,returnValue(),"\n")
+  print(desc[intersect(names(desc),c("Package","Version","Built","Priority","Repository",grep("^Remote",names(desc),value=TRUE)))])
+ }
+}))
     r <- renvvv::renvvv_restore(backend="native",binary_policy="exact",details=TRUE,skip=setdiff(names(locked$Packages),p),args_restore=list(project=root,library=lib))
     str(Filter(function(r) r$package==p,r$packages),max.level=3)
   } else {
