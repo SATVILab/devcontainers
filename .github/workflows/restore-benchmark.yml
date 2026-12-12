@@ -1,0 +1,45 @@
+name: Historical restore
+on:
+  pull_request:
+    paths: ['benchmark/**', '.github/workflows/restore-benchmark.yml']
+  workflow_dispatch:
+    inputs:
+      scope:
+        type: choice
+        options: [small, flowCore, full]
+        default: small
+permissions:
+  contents: read
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - bioc: '3.16'
+            image: bioconductor/bioconductor_docker:RELEASE_3_16@sha256:97f41989b513f63605df6ee5913712288fb6722e6327faf5fb93fde2ff62ae76
+          - bioc: '3.20'
+            image: bioconductor/bioconductor_docker:RELEASE_3_20@sha256:5053f59de1c1a79b5a05d820ba722bae62ded0c1042e547189aa0226f111ea7e
+    container:
+      image: ${{ matrix.image }}
+    env:
+      SCOPE: ${{ inputs.scope || 'flowCore' }}
+      BIOC: ${{ matrix.bioc }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install the isolated tooling without activating a project
+        shell: bash
+        run: |
+          export R_LIBS_USER="$RUNNER_TEMP/tools"
+          mkdir -p "$R_LIBS_USER"
+          echo "R_LIBS_USER=$R_LIBS_USER" >> "$GITHUB_ENV"
+          Rscript --vanilla -e 'stopifnot(as.character(BiocManager::version()) == Sys.getenv("BIOC"))
+            install.packages(c("renv", "cli"), repos = "https://cloud.r-project.org")'
+          curl -fsSL --retry 2 https://github.com/MiguelRodo/renvvv/archive/bfd7d9707358417cb30ffcc5d9d43f7218b735b3.tar.gz -o "$RUNNER_TEMP/renvvv.tar.gz"
+          R CMD INSTALL "$RUNNER_TEMP/renvvv.tar.gz"
+      - name: Verify cold, warm and exact restores
+        run: bash benchmark/run.sh "$BIOC" "$SCOPE"

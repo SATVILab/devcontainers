@@ -1,0 +1,64 @@
+# One fresh process and library per measurement. Only the installed-package
+# cache is shared between cold and warm runs.
+args <- commandArgs(TRUE)
+stopifnot(length(args) >= 4L)
+lock <- normalizePath(args[1], mustWork = TRUE)
+cache <- normalizePath(args[2], mustWork = TRUE)
+policy <- match.arg(args[3], c("exact", "exact_or_newer"))
+phase <- match.arg(args[4], c("cold", "warm", "retry"))
+root <- tempfile("restore-")
+dir.create(root)
+library <- file.path(root, "library")
+dir.create(library)
+if (phase == "cold") stopifnot(!length(list.files(cache, all.files = TRUE, no.. = TRUE)))
+Sys.setenv(RENV_PATHS_ROOT = file.path(root, "renv"), RENV_PATHS_CACHE = cache,
+           RENV_CONFIG_AUTOLOADER_ENABLED = "FALSE", RENV_CONFIG_CONSENT = "TRUE")
+if (phase == "warm") {
+  Sys.setenv(http_proxy = "http://127.0.0.1:1", https_proxy = "http://127.0.0.1:1",
+             HTTP_PROXY = "http://127.0.0.1:1", HTTPS_PROXY = "http://127.0.0.1:1",
+             NO_PROXY = "", no_proxy = "")
+}
+cat(R.version.string, "renv", as.character(packageVersion("renv")), "renvvv",
+    as.character(packageVersion("renvvv")), "policy", policy, "phase", phase, "\n")
+before <- tools::md5sum(lock)
+stopifnot(file.copy(lock, file.path(root, "renv.lock")))
+setwd(root)
+records <- renv::lockfile_read(lock)$Packages
+pkgs <- if (length(args) > 4L) args[-(1:4)] else setdiff(names(records), "renv")
+stopifnot(all(pkgs %in% names(records)))
+elapsed <- system.time({
+  result <- tryCatch(renvvv::renvvv_restore(
+    backend = "native", binary_policy = policy, details = TRUE,
+    skip = setdiff(names(records), pkgs),
+    args_restore = list(project = root, library = library)
+  ), finally = stopifnot(all(tools::md5sum(c(lock, "renv.lock")) == unname(before))))
+})[["elapsed"]]
+rows <- Filter(function(x) x$package %in% pkgs, result$packages)
+stopifnot(length(rows) == length(pkgs))
+report <- do.call(rbind, lapply(rows, function(x) {
+  path <- file.path(library, x$package)
+  loaded <- identical(x$usability$loadability, "loadable")
+  if (loaded) {
+    stopifnot(file.exists(file.path(path, "DESCRIPTION")),
+              read.dcf(file.path(path, "DESCRIPTION"), "Version")[1, 1] == x$actual_version)
+    if (nzchar(Sys.readlink(path))) stopifnot(startsWith(normalizePath(path), paste0(cache, "/")))
+  }
+  data.frame(package = x$package, requested = records[[x$package]]$Version,
+             actual = x$actual_version, method = x$acquisition, loaded = loaded,
+             outcome = x$outcome, origin = x$origin)
+}))
+print(report, row.names = FALSE)
+with(report, cat(sprintf(
+  "%s,%s,%s,%.2f,%d,%d,%d,%d,%d,%d,%d\n", basename(lock), phase, policy,
+  elapsed, sum(method == "cache"), sum(method == "binary"), sum(method == "source"),
+  sum(method == "source" & vapply(records[package], function(p) identical(p$NeedsCompilation, "yes"), FALSE)),
+  sum(loaded & requested != actual), sum(!loaded), length(records) - nrow(report))))
+stopifnot(all(report$loaded))
+if (policy == "exact") stopifnot(all(report$actual == report$requested))
+if ("flowCore" %in% pkgs) {
+  .libPaths(library)
+  frame <- flowCore::flowFrame(matrix(as.numeric(1:6), ncol = 2,
+                                      dimnames = list(NULL, c("A", "B"))))
+  stopifnot(nrow(flowCore::exprs(frame)) == 3L)
+}
+if (phase == "warm") stopifnot(all(report$method == "cache"))
