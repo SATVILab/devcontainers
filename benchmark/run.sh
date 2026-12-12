@@ -19,6 +19,7 @@ case "${2-small}" in
   flowCore) packages=(BH Biobase BiocGenerics cpp11 cytolib flowCore matrixStats Rcpp Rhdf5lib RProtoBufLib S4Vectors) ;;
   COMPASS) packages=(COMPASS) ;;
   full) packages=() ;;
+  compare) packages=() ;;
   *) exit 2 ;;
 esac
 root=$(mktemp -d)
@@ -26,6 +27,7 @@ trap 'rm -rf "$root"' EXIT
 lock="$root/$1.lock"
 curl --fail --location --retry 2 "https://raw.githubusercontent.com/SATVILab/$revision/$path" -o "$lock"
 echo "$checksum  $lock" | sha256sum -c -
+if [[ ${2-} == compare ]]; then bash benchmark/compare.sh "$1" "$lock"; exit; fi
 export RENVVV_PROVIDER_PROFILE=none
 mkdir "$root/cache"
 echo 'lock,phase,policy,seconds,hits,binaries,sources,compiled_sources,deviations,failed,excluded'
