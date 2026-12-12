@@ -55,6 +55,10 @@ The catalogue records exact versions, image digests and the architectures that
 passed the startup tests. R 3.6 and 4.0 are for historical projects. Current
 projr needs R 4.1 or newer.
 
+## Transcriptomics
+
+[Two Bioconductor environments](transcriptomics/README.md) support historical and current R package comparisons on Linux x86-64, including Apptainer on a cluster.
+
 ## Adding or updating a container
 
 A pull request changing the default development image builds a local candidate.
