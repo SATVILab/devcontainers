@@ -19,8 +19,9 @@ for variant in general satvi; do
   if [[ $variant == general ]]; then
     general_layers=$layers
     docker image inspect --format '{{.Size}}' "$image" > "images/out/$tag-$arch.bytes"
+    echo "$image size $(<"images/out/$tag-$arch.bytes") bytes"
     bash images/smoke-r.sh "$image" "$version" "$bioc" "$arch" "$os"
-    if [[ $bioc == 3.24 && $arch == amd64 ]]; then
+    if [[ ( $bioc == 3.18 || $bioc == 3.24 ) && $arch == amd64 ]]; then
       docker run --rm -i -w /tmp/check "$image" Rscript - < images/cytometry.R \
         | tee "images/out/$tag-$arch.log"
       grep '^RESULT,' "images/out/$tag-$arch.log" > "images/out/$tag-$arch.result"

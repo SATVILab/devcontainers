@@ -86,9 +86,20 @@ BiocManager repositories and avoid using a newer release's binaries.
 The **R base images** workflow checks exact versions, distribution,
 architecture and offline startup in three workspace layouts. It compares
 the general and SATVI layer IDs and runs a disposable flowCore install
-on 3.24 amd64 after checking BiocManager repositories before and after
-renv activation. It tries matching bioc-release R-universe builds where
-the image repository lacks coverage. No cytometry cache is baked in.
+on 3.18 and 3.24 amd64 after checking BiocManager repositories before and
+after renv activation. The 3.24 check includes ggcyto and CytoML and
+tries matching bioc-release R-universe builds where the image repository
+lacks coverage. No cytometry cache is baked in.
+
+The [initial 3.24 amd64 run](https://github.com/SATVILab/devcontainers/actions/runs/48960804726/job/150589364100)
+on 12 December 2026 found no live BiocManager container index before or
+after activation. It installed flowCore 2.26.0 from bioc-release and its
+14 dependencies as binaries, then constructed and read a flowFrame.
+The separate renv 1.3.1 bootstrap compiled from source. All 26 tested
+image and architecture pairs shared identical general and SATVI filesystem
+layers (zero additional layer bytes). The upstream compressed amd64
+layers totalled 1,435,739,589 bytes on 3.18 and 1,747,556,448 on 3.24.
+These totals exclude manifests and do not account for shared local layers.
 
 To repeat the current amd64 test from the repository root, run
 

@@ -29,10 +29,10 @@ for entry in $(jq -c '.[]' images/r-versions.json); do
       arch=${platform#linux/}
       bytes=$(<"images/out/$tag-$arch.bytes")
       result=untested
-      if [[ $bioc == 3.24 && $arch == amd64 ]]; then
-        result=$(<"images/out/$tag-$arch.result")
+      if [[ ( $bioc == 3.18 || $bioc == 3.24 ) && $arch == amd64 ]]; then
+        result=$(paste -sd "|" "images/out/$tag-$arch.result")
         [[ $result == RESULT,* ]]
-        result=${result#RESULT,}
+        result=${result//RESULT,/}
       fi
       if [[ $variant == general ]]; then
         printf '%s,%s,%s,%s\n' "$tag" "$arch" "$bytes" "$result" >> r-tests.csv
