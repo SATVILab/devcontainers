@@ -27,13 +27,11 @@ For Quarto and PDF previews in VS Code, you can also add the
 
 ## Which image should I use?
 
-All tags below belong to `ghcr.io/satvilab/devcontainers-main`. For transcriptomics,
-replace `*` with the run ID and attempt from the published tag.
+All tags below belong to `ghcr.io/satvilab/devcontainers-main`.
 
 | Use case | Tag | Base |
 | --- | --- | --- |
 | Everyday development | `v0.5.0` | Official Bioconductor 3.24 with SATVILab development tools |
-| [Transcriptomics comparisons](transcriptomics/README.md) on Linux x86-64 with Docker or Apptainer | `transcriptomics-current-*` or `transcriptomics-historical-*` | Official Bioconductor 3.24 or 3.18 with analysis packages |
 | A specific R version with minimal Bioconductor setup | `r-4.6.2-bioc-3.24` and similar tags | Rocker with BiocManager and BiocVersion |
 | A specific R version alone | `r-4.6.2` and similar tags | Rocker |
 
