@@ -23,9 +23,34 @@ cat(R.version.string, "renv", as.character(packageVersion("renv")), "renvvv",
 before <- tools::md5sum(lock)
 stopifnot(file.copy(lock, file.path(root, "renv.lock")))
 setwd(root)
-records <- renv::lockfile_read(lock)$Packages
+locked <- renv::lockfile_read(lock)
+records <- locked$Packages
 pkgs <- if (length(args) > 4L) args[-(1:4)] else setdiff(names(records), "renv")
 if (identical(pkgs, "COMPASS")) {
+  # These two historical CRAN snapshots retain builds absent from latest.
+  # Expose only exact package/version pairs on the matching system. Git and
+  # Bioconductor pins stay bound to their original providers.
+  if (phase == "cold") options(renvvv.providers = function() {
+    repos <- unlist(locked$R$Repositories)
+    bioc <- locked$Bioconductor$Version
+    date <- switch(bioc, "3.16" = "jammy/2024-12-03", "3.20" = "noble/2025-08-15")
+    url <- paste0("https://packagemanager.posit.co/cran/__linux__/", date)
+    found <- renvvv::renvvv_providers(c(repos, snapshot = url), bioc, profile = "none")
+    i <- which(found$providers$url == url & found$providers$selected)
+    if (length(i)) {
+      name <- found$providers$name[i]
+      db <- found$indexes[[name]]
+      keep <- vapply(pkgs, function(p) {
+        r <- records[[p]]
+        isTRUE(r$Source == "Repository" && r$Repository %in% c("RSPM", "PPM", "CRAN") &&
+                 p %in% rownames(db) && db[p, "Version"] == r$Version)
+      }, FALSE)
+      found$indexes[[name]] <- db[pkgs[keep], , drop = FALSE]
+      found$providers$origin[i] <- repos[["CRAN"]]
+      cat("Exact CRAN snapshot candidates", pkgs[keep], "\n")
+    }
+    found
+  })
   # Full lockfile records store dependencies as vectors, including R constraints.
   repeat {
     hard <- unlist(lapply(records[pkgs], function(x)
