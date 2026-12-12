@@ -154,3 +154,49 @@ Codespaces persistence, cluster site policy, Windows or macOS coverage.
 Use matching native packages for each OS and architecture. When an index
 or compatible archive is missing, budget for source builds and system
 dependencies. A missing historical provider cannot certify a distribution gap.
+
+### Cytometry check
+
+[The flowCore run](https://github.com/SATVILab/devcontainers/actions/runs/48961761909)
+used the same two locks and tooling. All 11 namespaces loaded, the original
+lockfiles passed checksum checks and each phase constructed a flowFrame
+and checked the dimensions of its expression matrix. The set consists of
+flowCore, BH, Biobase, BiocGenerics, cpp11, cytolib, matrixStats, Rcpp,
+Rhdf5lib, RProtoBufLib and S4Vectors. The remaining 295 ACS and 339
+StimGate records were outside this test.
+
+| Lock | Phase | Seconds | Cache hits | Binaries | Sources | Native compilations | Deviations | Failures |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| [ACS](https://github.com/SATVILab/devcontainers/actions/runs/48961761909/job/150592358267) | Cold development | 42.70 | 0 | 11 | 0 | 0 | 4 | 0 |
+| ACS | Warm offline | 9.33 | 11 | 0 | 0 | 0 | 4 | 0 |
+| ACS | Exact retry | 41.68 | 7 | 0 | 4 | 2 | 0 | 0 |
+| [StimGate](https://github.com/SATVILab/devcontainers/actions/runs/48961761909/job/150592358479) | Cold development | 54.42 | 0 | 11 | 0 | 0 | 2 | 0 |
+| StimGate | Warm offline | 7.89 | 11 | 0 | 0 | 0 | 2 | 0 |
+| StimGate | Exact retry | 30.89 | 9 | 0 | 2 | 1 | 0 | 0 |
+
+Both runs kept the requested flowCore version (2.10.0 and 2.18.0,
+respectively). Development selected Rcpp 1.1.2 and cpp11 0.5.5 on both,
+plus BH 1.90.0-1 and matrixStats 1.5.0 on ACS. The final caches occupied
+586,035,923 and 442,484,205 bytes including older versions from the
+exact retry. No prewarmed cytometry layer is required.
+
+### Native offline mirror
+
+On Debian 13 amd64, R 4.5.3, the StimGate flowCore set was also built
+locally from pinned sources. The resulting 11 test archives used 47,949,407
+bytes. The source builds took 988 seconds summed across packages with
+overlapping jobs, including 344 s for RProtoBufLib, 311 s for Rhdf5lib,
+95 s for cytolib and 74 s for flowCore. These are build costs outside
+the restore timings. Rhdf5lib initially failed to find zlib headers.
+Providing the headers and library to configure fixed that prerequisite.
+
+The test supplied the archives through a local custom repository with
+BinaryOrigin and SHA256 fields. External HTTP requests used an unreachable
+proxy. An initial attempt tried to install BiocManager before using the
+local packages. After scoping the approved Bioconductor repository options,
+the policy in [bfd7d97](https://github.com/MiguelRodo/renvvv/commit/bfd7d9707358417cb30ffcc5d9d43f7218b735b3)
+installed 11 binaries in 62.13 s. A warm restart used 11 cache hits in
+22.32 s. The exact retry used 11 cache hits in 25.21 s. There were no
+source compilations during restoration, no deviations and no failures.
+The final installed cache used 236,994,518 bytes. This tests native
+transport and reuse with the historical package set on a different R series.
