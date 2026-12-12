@@ -30,6 +30,6 @@ for variant in general satvi; do
     [[ $general_layers == "$layers" ]]
     docker run --rm --network none "$image" sh -ec '
       test "$RENVVV_PROVIDER_PROFILE" = satvi
-      test "$RENVVV_PROVIDER_URLS" = https://satvilab.r-universe.dev'
+      test "$RENVVV_PROVIDER_SATVI_URLS" = https://satvilab.r-universe.dev'
   fi
 done

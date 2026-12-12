@@ -2,3 +2,27 @@ FROM bioconductor/bioconductor_docker:RELEASE_3_24@sha256:4d674c1916aecfe940d95a
 
 RUN Rscript --vanilla -e 'stopifnot(getRversion() == "4.6.2")'
 COPY renv-fixture/renv.lock /usr/local/share/renv-cache/lockfiles/restore-smoke/renv.lock
+
+# Release assets are opt-in. Plain builds still use the original Feature.
+ARG RENVVV_PROVIDER_PROFILE=satvi
+ARG RENVVV_PROVIDER_URLS=
+ARG RENVVV_RELEASE_CATALOGUE=
+ARG RENVVV_PREWARM_RELAXED=true
+ENV RENVVV_TOOL_DIR=/opt/renvvv/engines \
+    RENVVV_PROVIDER_PROFILE=${RENVVV_PROVIDER_PROFILE} \
+    RENVVV_PROVIDER_URLS=${RENVVV_PROVIDER_URLS} \
+    RENVVV_PROVIDER_SATVI_URLS=https://satvilab.r-universe.dev
+RUN --mount=type=bind,target=/inputs --mount=type=tmpfs,target=/tmp \
+    set -eu; \
+    export R_LIBS_USER=/tmp/tools RENV_PATHS_ROOT=/tmp/renv; \
+    mkdir -p "$R_LIBS_USER"; \
+    install -d -m 0755 /opt/renvvv "$RENVVV_TOOL_DIR"; \
+    Rscript --vanilla /inputs/runtime-tools.R; \
+    chmod -R a+rX,go-w "$RENVVV_TOOL_DIR"; \
+    set -- /inputs/locks/*/renv.lock; \
+    if [ "$RENVVV_PROVIDER_PROFILE" != none ] && \
+       { [ -n "$RENVVV_RELEASE_CATALOGUE" ] || [ -f "$1" ]; }; then \
+      mkdir -p /renv/cache; \
+      Rscript --vanilla /inputs/prewarm.R; \
+      chmod -R a+rX /renv/cache; \
+    fi

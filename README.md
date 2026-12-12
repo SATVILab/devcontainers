@@ -6,6 +6,8 @@ SATVILab builds this [dev container](https://containers.dev/) on the
 It adds Quarto with TinyTeX, the arf R console, a shared renv package cache
 and tools for setting up projects and cloning repositories.
 
+[Configure optional release binaries and verify an offline image build](approved-binaries/README.md).
+
 ## Start a project
 
 Save this as `.devcontainer/devcontainer.json` in your project and reopen

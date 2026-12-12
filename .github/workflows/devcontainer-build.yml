@@ -3,7 +3,7 @@ name: 'Pre-build Dev Container'
 on:
   pull_request:
     branches: [main]
-    paths: [".devcontainer/**", ".github/workflows/devcontainer-build.yml"]
+    paths: [".devcontainer/**", ".github/engine-probe.R", ".github/workflows/devcontainer-build.yml"]
   push:
     tags:
       - 'v*'
@@ -55,6 +55,23 @@ jobs:
           imageName: local/devcontainers-offline-check
           imageTag: ci
           push: never
+      - name: Test new renvvv defaults in a disposable child image
+        run: |
+          docker build -t local/devcontainers-engine-check:ci - <<'DOCKERFILE'
+          FROM local/devcontainers-offline-check:ci
+          USER root
+          ENV R_LIBS_USER=/opt/test-renvvv
+          RUN mkdir "$R_LIBS_USER" && \
+              curl -fsSL --retry 2 https://codeload.github.com/MiguelRodo/renvvv/tar.gz/ed8de91ec6234927e86f45406c728c6be3c89074 -o /tmp/renvvv.tar.gz && \
+              echo 'aa232e2be8583968eecacbf9a9e638c9b890be9a9beb09c4eb3bae824432dc2f  /tmp/renvvv.tar.gz' | sha256sum -c - && \
+              R CMD INSTALL -l "$R_LIBS_USER" /tmp/renvvv.tar.gz
+          DOCKERFILE
+          docker run --rm --network none --user rstudio --entrypoint Rscript -i \
+            local/devcontainers-engine-check:ci --vanilla - candidate < .github/engine-probe.R
+      - name: Verify pak and the isolated engine as a non-root user offline
+        run: |
+          docker run --rm --network none --user rstudio --entrypoint Rscript -i \
+            local/devcontainers-offline-check:ci --vanilla - < .github/engine-probe.R
       - name: Restore pinned packages as a non-root user offline
         run: |
           docker run --rm --network none --user rstudio --entrypoint /bin/bash -i \
@@ -115,6 +132,11 @@ jobs:
           fetch-depth: 0
 
       - name: Run Dev Container Prebuild
+        env:
+          RENVVV_PROVIDER_PROFILE: ${{ vars.RENVVV_PROVIDER_PROFILE || 'satvi' }}
+          RENVVV_PROVIDER_URLS: ${{ vars.RENVVV_PROVIDER_URLS }}
+          RENVVV_PREWARM_RELAXED: ${{ vars.RENVVV_PREWARM_RELAXED || 'true' }}
+          RENVVV_RELEASE_CATALOGUE: ${{ vars.RENVVV_RELEASE_CATALOGUE }}
         uses: MiguelRodo/actions/prebuild-devcontainer@bf850afe48d42ac221079cfede39021d0574c15a # v3.0.0
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}

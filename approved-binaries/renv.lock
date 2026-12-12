@@ -1,0 +1,9 @@
+{
+  "R": {
+    "Version": "4.5.3",
+    "Repositories": [{"Name": "CRAN", "URL": "https://cloud.r-project.org"}]
+  },
+  "Packages": {
+    "tinyindex": {"Package": "tinyindex", "Version": "1.0-0", "Source": "Repository", "Repository": "CRAN"}
+  }
+}

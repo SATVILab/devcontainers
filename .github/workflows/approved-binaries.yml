@@ -1,0 +1,51 @@
+name: Approved binary consumer
+on:
+  pull_request:
+    paths:
+      - 'approved-binaries/**'
+      - '.devcontainer/install-tools.R'
+      - '.devcontainer/prewarm.R'
+      - '.devcontainer/Dockerfile'
+      - '.github/workflows/approved-binaries.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Prewarm an empty image and restore offline without a compiler
+        run: bash approved-binaries/check.sh
+  fallback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Exercise the production recipe with no matching releases
+        run: |
+          echo '{"schema":1,"assets":[]}' > .devcontainer/releases.json
+          docker build --progress=plain --build-arg RENVVV_PREWARM_RELAXED=false --build-arg RENVVV_RELEASE_CATALOGUE=/inputs/releases.json \
+            -t fallback:local .devcontainer
+          docker run --rm --network none --user rstudio fallback:local sh -ec '
+            test "$RENVVV_PROVIDER_SATVI_URLS" = https://satvilab.r-universe.dev
+            test ! -e /inputs
+            test ! -e /tmp/tools
+            test -n "$(find /renv/cache -path "*/digest/0.6.37/*/digest/DESCRIPTION" -print -quit)"'
+      - name: Warm local locks from upstream with no catalogue
+        run: |
+          mkdir -p .devcontainer/locks/test
+          cp .devcontainer/renv-fixture/renv.lock .devcontainer/locks/test/renv.lock
+          docker build --progress=plain --build-arg RENVVV_PROVIDER_PROFILE=auto \
+            -t upstream:local .devcontainer 2>&1 | tee "$RUNNER_TEMP/upstream.log"
+          grep -F "test exact pass complete final complete" "$RUNNER_TEMP/upstream.log"
+      - name: Check the opt-out ignores even an inaccessible catalogue
+        run: |
+          docker build --build-arg RENVVV_PROVIDER_PROFILE=none \
+            --build-arg RENVVV_RELEASE_CATALOGUE=/inputs/absent.json -t disabled:local .devcontainer
+          docker run --rm --network none disabled:local sh -ec 'test "$RENVVV_PROVIDER_PROFILE" = none'
