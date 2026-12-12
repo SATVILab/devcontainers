@@ -7,10 +7,6 @@ bioc <- locked$Bioconductor$Version
 stopifnot(identical(bioc, Sys.getenv("BIOCONDUCTOR_VERSION")))
 options(timeout = 300)
 install <- function() {
-  version <- records$renv$Version
-  url <- sprintf("https://cloud.r-project.org/src/contrib/Archive/renv/renv_%s.tar.gz", version)
-  utils::install.packages(url, repos = NULL, lib = library, type = "source")
-  stopifnot(file.exists(file.path(library, "renv", "DESCRIPTION")))
   dir.create("downloads")
   plan <- renvvv:::.policy_plan(locked, library, "exact", TRUE, character(),
                                  normalizePath("downloads"))
@@ -45,23 +41,31 @@ elapsed <- system.time(tryCatch(install(), error = function(e) message(condition
 writeLines(c(
   'a <- commandArgs(TRUE)',
   '.libPaths(a[1], include.site = FALSE)',
-  'ns <- loadNamespace(a[2], lib.loc = a[1])',
-  'stopifnot(normalizePath(getNamespaceInfo(ns,"path")) == normalizePath(file.path(a[1],a[2])))'
+  'ns <- loadNamespace(a[2], lib.loc = a[3])',
+  'stopifnot(normalizePath(getNamespaceInfo(ns,"path")) == normalizePath(file.path(a[3],a[2])))'
 ), "probe.R")
 Sys.setenv(R_LIBS_USER = library, R_LIBS_SITE = library, R_LIBS = library,
            http_proxy = "http://127.0.0.1:1", https_proxy = "http://127.0.0.1:1",
            HTTP_PROXY = "http://127.0.0.1:1", HTTPS_PROXY = "http://127.0.0.1:1", NO_PROXY = "")
 verify <- function(p) {
-  path <- file.path(library, p, "DESCRIPTION")
-  if (!file.exists(path)) return("missing")
-  d <- read.dcf(path)[1, ]
   r <- records[[p]]
+  lib <- library
+  if (!dir.exists(file.path(lib, p))) {
+    lib <- .Library
+    path <- file.path(lib, p, "DESCRIPTION")
+    if (!file.exists(path)) return("missing")
+    d <- read.dcf(path)[1, ]
+    if (!identical(r$Repository, "CRAN") || !identical(r$Source, "Repository") ||
+        !identical(unname(d["Priority"]), "recommended") ||
+        !identical(unname(d["Repository"]), "CRAN")) return("origin")
+  }
+  d <- read.dcf(file.path(lib, p, "DESCRIPTION"))[1, ]
   if (d["Package"] != p || d["Version"] != r$Version) return("version")
   if (r$Source == "GitHub" && !identical(unname(d["RemoteSha"]), r$RemoteSha)) return("git")
   if (p == "BiocVersion" && !isTRUE(startsWith(unname(d["git_last_commit"]), r$git_last_commit)))
     return("marker")
   status <- system2(file.path(R.home("bin"),"Rscript"),
-                    c("--vanilla", "probe.R", shQuote(library), p), stdout = FALSE, timeout = 90)
+                    c("--vanilla", "probe.R", shQuote(library), p, shQuote(lib)), stdout = FALSE, timeout = 90)
   if (status == 0L) "verified" else "unloadable"
 }
 verification <- system.time(states <- vapply(names(records), verify, ""))[["elapsed"]]
