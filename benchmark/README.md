@@ -6,9 +6,9 @@ before choosing an image. For example, the ACS report profile declares
 3.15 but pins BiocVersion 3.16.0. Resolve that discrepancy with the analysis
 owner before interpreting results.
 
-Use [renvvv 0.10.1](https://github.com/MiguelRodo/renvvv/releases/tag/v0.10.1)
+Use [renvvv 0.10.2](https://github.com/MiguelRodo/renvvv/releases/tag/v0.10.2)
 with renv 1.3.1 in the tooling library. The container example targets
-[renv-cache 1.19.0](https://github.com/MiguelRodo/DevContainerFeatures/pull/353).
+[renv-cache 1.19.1](https://github.com/MiguelRodo/DevContainerFeatures/pull/354).
 With older images, use `renv-cache-restore --restore` for an exact restore.
 The Feature can use its image tools for development when the project pins
 an older renv. Ordinary project sessions still load that pin.

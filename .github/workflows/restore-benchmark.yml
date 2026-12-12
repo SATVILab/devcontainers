@@ -40,8 +40,8 @@ jobs:
           echo "R_LIBS_USER=$R_LIBS_USER" >> "$GITHUB_ENV"
           Rscript --vanilla -e 'stopifnot(as.character(BiocManager::version()) == Sys.getenv("BIOC"))
             install.packages(c("renv", "cli"), repos = "https://cloud.r-project.org")'
-          curl -fsSL --retry 2 https://github.com/MiguelRodo/renvvv/releases/download/v0.10.1/renvvv_0.10.1.tar.gz -o "$RUNNER_TEMP/renvvv.tar.gz"
-          echo "83bd5999f7db34f55d8e2f64ac5eb8e5038e96cb025ccae50f4b71fa845dd261  $RUNNER_TEMP/renvvv.tar.gz" | sha256sum -c -
+          curl -fsSL --retry 2 https://github.com/MiguelRodo/renvvv/releases/download/v0.10.2/renvvv_0.10.2.tar.gz -o "$RUNNER_TEMP/renvvv.tar.gz"
+          echo "82ea48224380b7d6442b690acfa278f0189e6c8c90a39fffda030754809b9b20  $RUNNER_TEMP/renvvv.tar.gz" | sha256sum -c -
           R CMD INSTALL "$RUNNER_TEMP/renvvv.tar.gz"
       - name: Verify cold, warm and exact restores
         run: bash benchmark/run.sh "$BIOC" "$SCOPE"

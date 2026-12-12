@@ -15,11 +15,11 @@ case "${1-}" in
   *) echo 'Use 3.16 or 3.20 and optionally a scope (small, flowCore, COMPASS, full, archive)' >&2; exit 2 ;;
 esac
 case "${2-small}" in
+  archive|archive-cran-pak) packages=() ;;
   small) packages=(crayon digest generics glue) ;;
   flowCore) packages=(BH Biobase BiocGenerics cpp11 cytolib flowCore matrixStats Rcpp Rhdf5lib RProtoBufLib S4Vectors) ;;
   COMPASS) packages=(COMPASS) ;;
   full) packages=() ;;
-  archive|archive-cran-pak) packages=() ;;
   *) exit 2 ;;
 esac
 root=$(mktemp -d)
