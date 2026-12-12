@@ -25,6 +25,10 @@ For Quarto and PDF previews in VS Code, you can also add the
 `quarto.quarto` and `mathematic.vscode-pdf` extensions under
 `customizations.vscode.extensions` in the same file.
 
+For a portable setup on another compatible image, see the
+[optional SATVI profile](images/profile.md). It uses one project
+configuration for the SATVI, general and custom provider settings.
+
 ## Which image should I use?
 
 All tags below belong to `ghcr.io/satvilab/devcontainers-main`.
