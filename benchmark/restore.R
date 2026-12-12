@@ -23,8 +23,47 @@ cat(R.version.string, "renv", as.character(packageVersion("renv")), "renvvv",
 before <- tools::md5sum(lock)
 stopifnot(file.copy(lock, file.path(root, "renv.lock")))
 setwd(root)
-records <- renv::lockfile_read(lock)$Packages
+locked <- renv::lockfile_read(lock)
+records <- locked$Packages
 pkgs <- if (length(args) > 4L) args[-(1:4)] else setdiff(names(records), "renv")
+if (identical(pkgs, "COMPASS") || length(args) == 4L) {
+  # These two historical CRAN snapshots retain builds absent from latest.
+  # Expose only exact package/version pairs on the matching system. Git and
+  # Bioconductor pins stay bound to their original providers.
+  if (phase != "warm") options(renvvv.providers = function() {
+    repos <- unlist(locked$R$Repositories)
+    bioc <- locked$Bioconductor$Version
+    date <- switch(bioc, "3.16" = "jammy/2024-12-03", "3.20" = "noble/2025-08-15")
+    url <- paste0("https://packagemanager.posit.co/cran/__linux__/", date)
+    found <- renvvv::renvvv_providers(c(repos, snapshot = url), bioc, profile = "none")
+    i <- which(found$providers$url == url & found$providers$selected)
+    if (length(i)) {
+      name <- found$providers$name[i]
+      db <- found$indexes[[name]]
+      keep <- vapply(pkgs, function(p) {
+        r <- records[[p]]
+        isTRUE(r$Source == "Repository" && r$Repository %in% c("RSPM", "PPM", "CRAN") &&
+                 p %in% rownames(db) && db[p, "Version"] == r$Version)
+      }, FALSE)
+      found$indexes[[name]] <- db[pkgs[keep], , drop = FALSE]
+      found$providers$origin[i] <- repos[["CRAN"]]
+      cat("Exact CRAN snapshot candidates", pkgs[keep], "\n")
+    }
+    found
+  })
+}
+if (identical(pkgs, "COMPASS")) {
+  # Full lockfile records store dependencies as vectors, including R constraints.
+  repeat {
+    hard <- unlist(lapply(records[pkgs], function(x)
+      x[c("Depends", "Imports", "LinkingTo", "Requirements")]), use.names = FALSE)
+    deps <- sub("[ (].*$", "", trimws(unlist(strsplit(hard, ",", fixed = TRUE))))
+    missing <- setdiff(deps, c(pkgs, "R", rownames(installed.packages(priority = "base"))))
+    if (!length(missing)) break
+    stopifnot(all(missing %in% names(records)))
+    pkgs <- c(pkgs, missing)
+  }
+}
 stopifnot(all(pkgs %in% names(records)))
 elapsed <- system.time({
   result <- tryCatch(renvvv::renvvv_restore(
@@ -43,15 +82,26 @@ report <- do.call(rbind, lapply(rows, function(x) {
               read.dcf(file.path(path, "DESCRIPTION"), "Version")[1, 1] == x$actual_version)
     if (nzchar(Sys.readlink(path))) stopifnot(startsWith(normalizePath(path), paste0(cache, "/")))
   }
-  data.frame(package = x$package, requested = records[[x$package]]$Version,
+  native <- length(list.files(file.path(path, "libs"),
+                              pattern = "[.](so|dll|dylib)$", recursive = TRUE)) > 0L
+  data.frame(compiled = x$acquisition == "source" && native,
+             package = x$package, requested = records[[x$package]]$Version,
              actual = x$actual_version, method = x$acquisition, loaded = loaded,
              outcome = x$outcome, origin = x$origin)
 }))
-print(report, row.names = FALSE)
+# Keep complete rows together even when the Actions log wraps wide tables.
+write.csv(report, row.names = FALSE)
+if (nzchar(Sys.getenv("GITHUB_STEP_SUMMARY"))) {
+  cat(sprintf("\n#### %s · %s · %s (%.2f s)\n\n", basename(lock), phase, policy, elapsed),
+      sprintf("%d of %d namespaces loaded. %d version differences.\n\n",
+              sum(report$loaded), nrow(report), sum(report$loaded & report$requested != report$actual)),
+      paste(capture.output(print(table(report$method, useNA = "ifany"))), collapse = "\n"),
+      "\n", file = Sys.getenv("GITHUB_STEP_SUMMARY"), append = TRUE, sep = "")
+}
 with(report, cat(sprintf(
   "%s,%s,%s,%.2f,%d,%d,%d,%d,%d,%d,%d\n", basename(lock), phase, policy,
   elapsed, sum(method == "cache"), sum(method == "binary"), sum(method == "source"),
-  sum(method == "source" & vapply(records[package], function(p) identical(p$NeedsCompilation, "yes"), FALSE)),
+  sum(compiled),
   sum(loaded & requested != actual), sum(!loaded), length(records) - nrow(report))))
 stopifnot(all(report$loaded))
 if (policy == "exact") stopifnot(all(report$actual == report$requested))
@@ -60,5 +110,13 @@ if ("flowCore" %in% pkgs) {
   frame <- flowCore::flowFrame(matrix(as.numeric(1:6), ncol = 2,
                                       dimnames = list(NULL, c("A", "B"))))
   stopifnot(nrow(flowCore::exprs(frame)) == 3L)
+}
+if ("COMPASS" %in% pkgs) {
+  .libPaths(library)
+  stopifnot(normalizePath(find.package("COMPASS")) == normalizePath(file.path(library, "COMPASS")))
+  data("COMPASS", package = "COMPASS", envir = environment())
+  scores <- COMPASS::FunctionalityScore(CR)
+  stopifnot(length(scores) > 1L, all(is.finite(scores)), all(scores >= 0 & scores <= 1))
+  cat("COMPASS scores", length(scores), "range", range(scores), "\n")
 }
 if (phase == "warm") stopifnot(all(report$method == "cache"))

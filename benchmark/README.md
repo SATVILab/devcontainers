@@ -6,13 +6,12 @@ before choosing an image. For example, the ACS report profile declares
 3.15 but pins BiocVersion 3.16.0. Resolve that discrepancy with the analysis
 owner before interpreting results.
 
-The instructions below target the [provider](https://github.com/MiguelRodo/renvvv/pull/93)
-and [policy](https://github.com/MiguelRodo/renvvv/pull/94) changes and
-[renv-cache 1.19](https://github.com/MiguelRodo/DevContainerFeatures/pull/353).
-Check release availability first. Existing images can continue using
-`renv-cache-restore --restore`. A Feature with an older renvvv cannot request
-the new development policy. Publishing images and updating pins are separate
-release steps.
+Use [renvvv 0.10.1](https://github.com/MiguelRodo/renvvv/releases/tag/v0.10.1)
+with renv 1.3.1 in the tooling library. The container example targets
+[renv-cache 1.19.0](https://github.com/MiguelRodo/DevContainerFeatures/pull/353).
+With older images, use `renv-cache-restore --restore` for an exact restore.
+The Feature can use its image tools for development when the project pins
+an older renv. Ordinary project sessions still load that pin.
 
 ## One project, different hosts
 
@@ -97,7 +96,8 @@ cache entry. Do not rewrite the lockfile to make that dependency disappear.
 Run from the checkout root with the tooling in the [CI workflow](../.github/workflows/restore-benchmark.yml)
 in the corresponding official image. Run `bash benchmark/run.sh 3.16 small`
 or `bash benchmark/run.sh 3.20 small`. Choose `flowCore` for the cytometry
-dependency set or `full` for all records except the pinned renv. The latter
+dependency set, `COMPASS` for an exact cold and offline warm run of the
+historical COMPASS hard dependencies, or `full` for all records except the pinned renv. The latter
 can require additional system packages and access to Git repositories.
 
 Each phase starts a new R process, project copy, download root and library.
@@ -107,8 +107,9 @@ pins. Each phase checks the original and working lockfile checksums, installed
 versions, namespace results and symlink destinations. The flowCore scope also
 constructs a flowFrame. A missing or unusable package fails the check.
 Timing covers the restore call, including discovery and load probes. The
-compiled-source column counts successful source installs marked
-NeedsCompilation in the lock. Review installer logs for mixed repositories
+compiled-source column counts source installs that produced a native
+library under `libs/`. Earlier runs used the lock's NeedsCompilation
+field, which can overcount pure R packages such as tidyselect 1.2.1. Review installer logs for mixed repositories
 and failures before interpreting those numbers.
 
 ## Worked example on the pinned locks
@@ -200,3 +201,37 @@ installed 11 binaries in 62.13 s. A warm restart used 11 cache hits in
 source compilations during restoration, no deviations and no failures.
 The final installed cache used 236,994,518 bytes. This tests native
 transport and reuse with the historical package set on a different R series.
+
+### Historical COMPASS pins
+
+Run `bash benchmark/run.sh 3.16 COMPASS` or use `3.20` for StimGate.
+This scope selects the entire hard dependency closure and checks scores
+from COMPASS's bundled CR fit. It uses the [same historical snapshot
+dates](../cytometry/restore.R) as the CytoML checks. Only exact CRAN
+package and version pairs from matching Linux builds are eligible.
+The offline phase starts with an empty library. Both phases use exact mode.
+
+[The snapshot run](https://github.com/SATVILab/devcontainers/actions/runs/48967771024)
+tested [the combined platform and retry fixes](https://github.com/MiguelRodo/renvvv/commit/b7702a39b69a4932ed180191429696bd9a2f1f61)
+on the official amd64 images. Both COMPASS pins installed as binaries.
+All four phases loaded every namespace, preserved both lockfile checksums
+and produced five scores ranging from 0.02771429 to 0.4285714.
+No package failed or deviated. This checks a saved fit. Fresh model fitting remains untested.
+
+| Pin | Exact cold | Binaries | Source installs | Native builds | Offline warm | Hits | Cache bytes |
+|---|---:|---:|---|---|---:|---:|---:|
+| ACS 1.36.2 | 99.40 s | 64 | BiocManager, scales | 0 | 37.13 s | 66 | 101,625,519 |
+| StimGate 1.44.0 | 87.36 s | 60 | lifecycle, bslib, vctrs | vctrs | 29.20 s | 63 | 94,538,610 |
+
+[Without the dated indexes](https://github.com/SATVILab/devcontainers/actions/runs/48966978296),
+the same pins took 264.30 and 211.77 s cold with 46 and 32 source
+installs respectively. The snapshots reduced compilation without
+changing the requested versions. See the [pin audit](https://github.com/SATVILab/r-binaries/blob/main/PINS.md)
+for availability and the [separate R 4.6 compatibility experiment](https://github.com/SATVILab/SATVILab.r-universe.dev/issues/3)
+for the newer upstream package.
+
+For the FlowJo workspace use the [CytoML checks](../cytometry/README.md).
+Set both `OMP_NUM_THREADS=1` and `OPENBLAS_NUM_THREADS=1` **before
+starting R**. There is a material thread-dependent CD3+ count discrepancy
+on the historical image. Compare populations with the saved reference
+before using a different CPU, BLAS or threading configuration.
