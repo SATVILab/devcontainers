@@ -12,10 +12,10 @@ wrong$url <- sub("x86_64", wrong$arch, wrong$url)
 bad <- tempfile(fileext = ".json")
 jsonlite::write_json(list(schema = 1L, assets = list(wrong)), bad, auto_unbox = TRUE, null = "null")
 error <- tryCatch({
-  renvvv::renvvv_install_github_release_binary("tinyindex@1.0-0", bad, tempdir())
+  renvvv::renvvv_install_github_release_binary("tinyindex@1.0-0", catalogue = bad, library = tempdir())
   NULL
 }, error = conditionMessage)
-stopifnot(is.character(error), grepl("No approved compatible exact release", error, fixed = TRUE))
+stopifnot(is.character(error), grepl("incompatible arch", error, fixed = TRUE))
 message("Correctly rejected mismatched architecture: ", error)
 stopifnot(!length(list.files("/renv/cache")))
 source("/inputs/prewarm.R")
