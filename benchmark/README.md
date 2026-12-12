@@ -6,13 +6,12 @@ before choosing an image. For example, the ACS report profile declares
 3.15 but pins BiocVersion 3.16.0. Resolve that discrepancy with the analysis
 owner before interpreting results.
 
-The instructions below target the [provider](https://github.com/MiguelRodo/renvvv/pull/93)
-and [policy](https://github.com/MiguelRodo/renvvv/pull/94) changes and
-[renv-cache 1.19](https://github.com/MiguelRodo/DevContainerFeatures/pull/353).
-Check release availability first. Existing images can continue using
-`renv-cache-restore --restore`. A Feature with an older renvvv cannot request
-the new development policy. Publishing images and updating pins are separate
-release steps.
+Use [renvvv 0.10.0](https://github.com/MiguelRodo/renvvv/releases/tag/v0.10.0)
+with renv 1.3.1 in the tooling library. The container example targets
+[renv-cache 1.19.0](https://github.com/MiguelRodo/DevContainerFeatures/pull/353).
+With older images, use `renv-cache-restore --restore` for an exact restore.
+The Feature can use its image tools for development when the project pins
+an older renv. Ordinary project sessions still load that pin.
 
 ## One project, different hosts
 
@@ -97,7 +96,8 @@ cache entry. Do not rewrite the lockfile to make that dependency disappear.
 Run from the checkout root with the tooling in the [CI workflow](../.github/workflows/restore-benchmark.yml)
 in the corresponding official image. Run `bash benchmark/run.sh 3.16 small`
 or `bash benchmark/run.sh 3.20 small`. Choose `flowCore` for the cytometry
-dependency set or `full` for all records except the pinned renv. The latter
+dependency set, `COMPASS` for an exact cold and offline warm run of the
+historical COMPASS hard dependencies, or `full` for all records except the pinned renv. The latter
 can require additional system packages and access to Git repositories.
 
 Each phase starts a new R process, project copy, download root and library.

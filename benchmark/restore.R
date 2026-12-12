@@ -25,6 +25,18 @@ stopifnot(file.copy(lock, file.path(root, "renv.lock")))
 setwd(root)
 records <- renv::lockfile_read(lock)$Packages
 pkgs <- if (length(args) > 4L) args[-(1:4)] else setdiff(names(records), "renv")
+if (identical(pkgs, "COMPASS")) {
+  # Full lockfile records store dependencies as vectors, including R constraints.
+  repeat {
+    hard <- unlist(lapply(records[pkgs], function(x)
+      x[c("Depends", "Imports", "LinkingTo", "Requirements")]), use.names = FALSE)
+    deps <- sub("[ (].*$", "", trimws(unlist(strsplit(hard, ",", fixed = TRUE))))
+    missing <- setdiff(deps, c(pkgs, "R", rownames(installed.packages(priority = "base"))))
+    if (!length(missing)) break
+    stopifnot(all(missing %in% names(records)))
+    pkgs <- c(pkgs, missing)
+  }
+}
 stopifnot(all(pkgs %in% names(records)))
 elapsed <- system.time({
   result <- tryCatch(renvvv::renvvv_restore(
@@ -47,7 +59,15 @@ report <- do.call(rbind, lapply(rows, function(x) {
              actual = x$actual_version, method = x$acquisition, loaded = loaded,
              outcome = x$outcome, origin = x$origin)
 }))
-print(report, row.names = FALSE)
+# Keep complete rows together even when the Actions log wraps wide tables.
+write.csv(report, row.names = FALSE)
+if (nzchar(Sys.getenv("GITHUB_STEP_SUMMARY"))) {
+  cat(sprintf("\n#### %s · %s · %s (%.2f s)\n\n", basename(lock), phase, policy, elapsed),
+      sprintf("%d of %d namespaces loaded. %d version differences.\n\n",
+              sum(report$loaded), nrow(report), sum(report$loaded & report$requested != report$actual)),
+      paste(capture.output(print(table(report$method, useNA = "ifany"))), collapse = "\n"),
+      "\n", file = Sys.getenv("GITHUB_STEP_SUMMARY"), append = TRUE, sep = "")
+}
 with(report, cat(sprintf(
   "%s,%s,%s,%.2f,%d,%d,%d,%d,%d,%d,%d\n", basename(lock), phase, policy,
   elapsed, sum(method == "cache"), sum(method == "binary"), sum(method == "source"),
@@ -60,5 +80,13 @@ if ("flowCore" %in% pkgs) {
   frame <- flowCore::flowFrame(matrix(as.numeric(1:6), ncol = 2,
                                       dimnames = list(NULL, c("A", "B"))))
   stopifnot(nrow(flowCore::exprs(frame)) == 3L)
+}
+if ("COMPASS" %in% pkgs) {
+  .libPaths(library)
+  stopifnot(normalizePath(find.package("COMPASS")) == normalizePath(file.path(library, "COMPASS")))
+  data("COMPASS", package = "COMPASS", envir = environment())
+  scores <- COMPASS::FunctionalityScore(CR)
+  stopifnot(length(scores) > 1L, all(is.finite(scores)), all(scores >= 0 & scores <= 1))
+  cat("COMPASS scores", length(scores), "range", range(scores), "\n")
 }
 if (phase == "warm") stopifnot(all(report$method == "cache"))

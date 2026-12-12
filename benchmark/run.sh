@@ -12,11 +12,12 @@ case "${1-}" in
     path=renv.lock
     checksum=3b9d7f58c1294f8454ca60f7eeb7d074d55dfa73b56ee5de20fbd741babf7ff1
     ;;
-  *) echo 'Use 3.16 or 3.20 and optionally a scope (small, flowCore, full)' >&2; exit 2 ;;
+  *) echo 'Use 3.16 or 3.20 and optionally a scope (small, flowCore, COMPASS, full)' >&2; exit 2 ;;
 esac
 case "${2-small}" in
   small) packages=(crayon digest generics glue) ;;
   flowCore) packages=(BH Biobase BiocGenerics cpp11 cytolib flowCore matrixStats Rcpp Rhdf5lib RProtoBufLib S4Vectors) ;;
+  COMPASS) packages=(COMPASS) ;;
   full) packages=() ;;
   *) exit 2 ;;
 esac
@@ -29,7 +30,9 @@ export RENVVV_PROVIDER_PROFILE=none
 mkdir "$root/cache"
 echo 'lock,phase,policy,seconds,hits,binaries,sources,compiled_sources,deviations,failed,excluded'
 status=0
-for step in 'cold exact_or_newer' 'warm exact_or_newer' 'retry exact'; do
+steps=('cold exact_or_newer' 'warm exact_or_newer' 'retry exact')
+if [[ ${2-} == COMPASS ]]; then steps=('cold exact' 'warm exact'); fi
+for step in "${steps[@]}"; do
   read -r phase policy <<< "$step"
   Rscript --vanilla benchmark/restore.R "$lock" "$root/cache" "$policy" "$phase" "${packages[@]}" || status=1
 done
