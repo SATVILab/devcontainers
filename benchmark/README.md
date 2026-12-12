@@ -1,0 +1,156 @@
+# Restore a cytometry project
+
+Use the R patch and Bioconductor release recorded by the project. Check for
+disagreement between the Bioconductor section and the BiocVersion package
+before choosing an image. For example, the ACS report profile declares
+3.15 but pins BiocVersion 3.16.0. Resolve that discrepancy with the analysis
+owner before interpreting results.
+
+The instructions below target the [provider](https://github.com/MiguelRodo/renvvv/pull/93)
+and [policy](https://github.com/MiguelRodo/renvvv/pull/94) changes and
+[renv-cache 1.19](https://github.com/MiguelRodo/DevContainerFeatures/pull/353).
+Check release availability first. Existing images can continue using
+`renv-cache-restore --restore`. A Feature with an older renvvv cannot request
+the new development policy. Publishing images and updating pins are separate
+release steps.
+
+## One project, different hosts
+
+Use the [single project configuration](../images/profile.md) on Docker, WSL
+and Codespaces. The optional SATVI settings work on an official image as
+well as on a derived one. See the [image matrix](../images/README.md) for
+the patch version and architecture of each base.
+
+| Environment | Getting started | What persists |
+|---|---|---|
+| Native R | Use the matching R and system libraries. Install the policy-capable renvvv and renv in a tooling library. Run the R example below from the project. | The user's renv cache survives removal of a project library. Keep separate cache roots for incompatible builds. |
+| Docker | Export `RENV_CACHE_RUNTIME=/renv/runtime` before launching the editor. Reopen in the container. | A named volume on that Docker host survives rebuilds until removed. |
+| WSL | Use the same export and project file from a Linux shell with Docker integration enabled. | The volume belongs to the selected Docker engine. Use Linux packages. |
+| Codespaces | Leave the runtime override unset to use `/workspaces/.renv-runtime` outside the checkout. | Rebuilding the same codespace preserves workspace storage. A new codespace needs a new cache. |
+| Apptainer | Use the [launcher](https://github.com/MiguelRodo/apptainermjr#use-a-private-renv-runtime) with private, persistent scratch storage. | Keep the scratch path and a compatible SIF available. Scratch may be purged by the cluster. |
+
+For development on native R, start a clean session in a trusted project,
+select the project library explicitly and keep the structured result.
+
+```r
+target <- renv::paths$library(project = getwd())
+result <- renvvv::renvvv_restore(
+  args_restore = list(project = getwd(), library = target),
+  binary_policy = "exact_or_newer", details = TRUE
+)
+result$status
+lapply(result$packages, function(x)
+  x[c("package", "requested_version", "actual_version", "origin",
+      "acquisition", "outcome", "usability")])
+```
+
+On a cluster with a configured project image, use the same runtime for
+restores and analysis.
+
+```bash
+runtime="${SCRATCH:?Set SCRATCH}/renv/cytometry"
+(umask 077 && mkdir -p "$runtime")
+apptainermjr run --renv-runtime "$runtime" -- renv-cache-restore --development
+apptainermjr rscript --renv-runtime "$runtime" -- 'library(flowCore)'
+```
+
+Development can reuse compatible newer packages. Review every deviation
+before working with the data. A usable partial result can still change
+the scientific result. Preserve the image digest, sessionInfo(), provider
+report, lockfile checksum and package citations with the analysis.
+
+For an archival run, start with a fresh project library, the pinned renv
+and the recorded R, OS and Bioconductor versions. Use `renv::restore(prompt = FALSE)`
+and verify `renv::status()`, Git revisions and the analysis tests. For the
+Feature use `renv-cache-restore --restore` or set `RENVVV_BINARY_POLICY=exact`
+at development startup. An explicit native `binary_policy = "exact"` also
+requires checking the result. Provisioning skips the project's renv pin.
+Keep snapshots as separate, reviewed changes.
+
+## Change or remove providers
+
+Set `RENVVV_PROVIDER_PROFILE=none` and unset `RENVVV_PROVIDER_URLS` to
+disable extra providers. Remove personal repositories from startup settings
+as well. To use another institution, set the profile to `custom` and supply
+trusted comma-separated repository roots in `RENVVV_PROVIDER_URLS`. Use
+`satvi` for the optional SATVI R-universe. Recreate the container when
+changing container environment variables. A mirror must preserve origin.
+A project pinned to a private Git revision still needs access or a verified
+cache entry. Do not rewrite the lockfile to make that dependency disappear.
+
+* [Policy, cache and recovery](https://miguelrodo.github.io/renvvv/articles/provisioning.html)
+  and [provider discovery](https://miguelrodo.github.io/renvvv/articles/providers.html)
+  are maintained on the renvvv site.
+* Check the [SATVI catalogue](https://github.com/SATVILab/r-binaries/blob/main/COVERAGE.md)
+  before [requesting a missing binary](https://github.com/SATVILab/r-binaries/issues/new).
+  Supply the package version, source URL and revision, R patch, Bioconductor
+  release, OS, architecture and failed provider checks. Omit credentials,
+  private lockfiles and patient data. Review licensing, checksums, builder
+  and patch authors in the [build record](https://github.com/SATVILab/r-binaries).
+* Cite the original packages with `citation("flowCore")` and the analogous
+  command for each package. The [SATVI registry](https://github.com/SATVILab/SATVILab.r-universe.dev)
+  records upstream authors, local contributions and differences from upstream.
+
+## Reproduce the benchmark
+
+[run.sh](run.sh) downloads public lockfiles pinned by commit and SHA-256.
+Run from the checkout root with the tooling in the [CI workflow](../.github/workflows/restore-benchmark.yml)
+in the corresponding official image. Run `bash benchmark/run.sh 3.16 small`
+or `bash benchmark/run.sh 3.20 small`. Choose `flowCore` for the cytometry
+dependency set or `full` for all records except the pinned renv. The latter
+can require additional system packages and access to Git repositories.
+
+Each phase starts a new R process, project copy, download root and library.
+Only the installed-package cache persists. The warm phase points both HTTP
+proxies at a closed loopback port. The final exact retry can fetch missing
+pins. Each phase checks the original and working lockfile checksums, installed
+versions, namespace results and symlink destinations. The flowCore scope also
+constructs a flowFrame. A missing or unusable package fails the check.
+Timing covers the restore call, including discovery and load probes. The
+compiled-source column counts successful source installs marked
+NeedsCompilation in the lock. Review installer logs for mixed repositories
+and failures before interpreting those numbers.
+
+## Worked example on the pinned locks
+
+[GitHub Actions on 12 December 2026](https://github.com/SATVILab/devcontainers/actions/runs/48961414412)
+used the official amd64 images, renv 1.3.1 and
+[renvvv 98ef46a](https://github.com/MiguelRodo/renvvv/commit/98ef46a21b74be9ff26302c107be1b5be9875121)
+without SATVI providers. The small test restores crayon, digest, generics and
+glue. It excludes 302 other ACS records and 346 StimGate records, including
+the project renv pins. These single runs measure that subset only.
+
+| Lock and R version | Phase | Seconds | Cache hits | Binary installs | Source installs | Native compilations | Deviations | Failures |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| [ACS 4.2.3 / 3.16](https://github.com/SATVILab/devcontainers/actions/runs/48961414412/job/150591256147) | Cold development | 8.02 | 0 | 4 | 0 | 0 | 3 | 0 |
+| ACS | Warm offline | 2.13 | 4 | 0 | 0 | 0 | 3 | 0 |
+| ACS | Exact retry | 17.25 | 1 | 0 | 3 | 2 | 0 | 0 |
+| [StimGate 4.4.2 / 3.20](https://github.com/SATVILab/devcontainers/actions/runs/48961414412/job/150591256414) | Cold development | 5.96 | 0 | 4 | 0 | 0 | 2 | 0 |
+| StimGate | Warm offline | 1.70 | 4 | 0 | 0 | 0 | 2 | 0 |
+| StimGate | Exact retry | 11.03 | 2 | 0 | 2 | 2 | 0 | 0 |
+
+The installer logs confirm four binary installs on each cold run.
+Development used digest 0.6.39 instead of 0.6.37 and glue 1.8.1 instead
+of 1.8.0. ACS also used generics 0.1.4 instead of 0.1.3. Exact retries
+restored all the pins in scope and compiled digest and glue. Final cache
+sizes were 2,955,300 and 2,594,898 bytes respectively. The original files
+and working copies retained their checksums.
+
+Separately, native Debian 13 x86_64 with R 4.5.3 and renv 1.3.1 used a
+local test mirror of `R CMD INSTALL --build` archives, with SHA-256 and
+matching repository origins. The four archives totalled 644,232 bytes.
+The ACS sample took 17.48 s cold, 12.58 s warm and 10.42 s for an exact
+retry using one additional 81,914-byte generics archive. StimGate took
+13.90 s, 10.42 s and 7.23 s. Each cold run installed four binaries.
+All warm requests hit cache. Only the ACS development run deviated
+(generics 0.1.4). No failures or compilations occurred during restoration.
+Building the mirror was separate. These test binaries were never published.
+The native host differed from both locked R versions.
+
+The SATVI image variant adds zero filesystem layers. See the
+[image tests and byte counts](https://github.com/SATVILab/devcontainers/pull/20)
+for the general image cost. Linux container checks do not establish WSL,
+Codespaces persistence, cluster site policy, Windows or macOS coverage.
+Use matching native packages for each OS and architecture. When an index
+or compatible archive is missing, budget for source builds and system
+dependencies. A missing historical provider cannot certify a distribution gap.
