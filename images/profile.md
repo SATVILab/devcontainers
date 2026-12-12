@@ -5,7 +5,7 @@ and require a separate release. Use the existing
 [renv-cache Feature](https://github.com/MiguelRodo/DevContainerFeatures/blob/main/src/renv-cache/NOTES.md#development-startup)
 for restoration and set the profile in one project file. This also works
 on a compatible third-party R image. The example targets renv-cache
-1.19.0 with [provider discovery](https://github.com/MiguelRodo/renvvv/issues/91)
+1.19.1 with [provider discovery](https://github.com/MiguelRodo/renvvv/issues/91)
 and [binary policy](https://github.com/MiguelRodo/renvvv/issues/92) support
 in renvvv. Check those releases first. With 1.18.1, omit `partitionRuntime`
 and use `--restore` for exact restoration.
@@ -15,7 +15,7 @@ and use `--restore` for exact restoration.
   "image": "bioconductor/bioconductor_docker:RELEASE_3_24@sha256:4d674c1916aecfe940d95a8135fa67f2529aa431364fb3b7ff2d23a52a8ed363",
   "remoteUser": "rstudio",
   "features": {
-    "ghcr.io/miguelrodo/devcontainerfeatures/renv-cache:1.19.0": {
+    "ghcr.io/miguelrodo/devcontainerfeatures/renv-cache:1.19.1": {
       "partitionRuntime": true
     }
   },

@@ -22,22 +22,22 @@ cat(R.version.string, "renv", as.character(packageVersion("renv")), "renvvv",
     as.character(packageVersion("renvvv")), "policy", policy, "phase", phase, "\n")
 before <- tools::md5sum(lock)
 stopifnot(file.copy(lock, file.path(root, "renv.lock")))
+script <- normalizePath("benchmark/archive.R")
 setwd(root)
 locked <- renv::lockfile_read(lock)
 records <- locked$Packages
 pkgs <- if (length(args) > 4L) args[-(1:4)] else setdiff(names(records), "renv")
 if (identical(pkgs, "COMPASS") || length(args) == 4L) {
-  # These two historical CRAN snapshots retain builds absent from latest.
+  # These historical CRAN snapshots retain builds absent from latest.
   # Expose only exact package/version pairs on the matching system. Git and
   # Bioconductor pins stay bound to their original providers.
   if (phase != "warm") options(renvvv.providers = function() {
     repos <- unlist(locked$R$Repositories)
     bioc <- locked$Bioconductor$Version
-    date <- switch(bioc, "3.16" = "jammy/2024-12-03", "3.20" = "noble/2025-08-15")
+    date <- switch(bioc, "3.16" = c("jammy/2024-12-03", "jammy/2023-01-01"), "3.20" = "noble/2025-08-15")
     url <- paste0("https://packagemanager.posit.co/cran/__linux__/", date)
-    found <- renvvv::renvvv_providers(c(repos, snapshot = url), bioc, profile = "none")
-    i <- which(found$providers$url == url & found$providers$selected)
-    if (length(i)) {
+    found <- renvvv::renvvv_providers(c(repos, setNames(url, paste0("snapshot", seq_along(url)))), bioc, profile = "none")
+    for (i in which(found$providers$url %in% url & found$providers$selected)) {
       name <- found$providers$name[i]
       db <- found$indexes[[name]]
       keep <- vapply(pkgs, function(p) {
@@ -65,6 +65,20 @@ if (identical(pkgs, "COMPASS")) {
   }
 }
 stopifnot(all(pkgs %in% names(records)))
+if (length(args) == 4L) {
+  # Like the Feature, bootstrap the project pin separately from the worker.
+  version <- records$renv$Version
+  path <- file.path(dirname(cache), sprintf("renv_%s.tar.gz", version))
+  if (phase == "cold") download.file(
+    paste0("https://cloud.r-project.org/src/contrib/Archive/renv/", basename(path)),
+    path, mode = "wb")
+  utils::install.packages(path, repos = NULL, lib = library, type = "source")
+  stopifnot(as.character(packageVersion("renv", lib.loc = library)) == version)
+}
+if (Sys.getenv("VERIFY_ARCHIVE") == "1") {
+  source(script)
+  quit(status = 0L)
+}
 elapsed <- system.time({
   result <- tryCatch(renvvv::renvvv_restore(
     backend = "native", binary_policy = policy, details = TRUE,
@@ -80,7 +94,9 @@ report <- do.call(rbind, lapply(rows, function(x) {
   if (loaded) {
     stopifnot(file.exists(file.path(path, "DESCRIPTION")),
               read.dcf(file.path(path, "DESCRIPTION"), "Version")[1, 1] == x$actual_version)
-    if (nzchar(Sys.readlink(path))) stopifnot(startsWith(normalizePath(path), paste0(cache, "/")))
+    if (nzchar(Sys.readlink(path))) stopifnot(
+      startsWith(normalizePath(path), paste0(cache, "/")) ||
+        (x$acquisition == "installed" && normalizePath(path) == file.path(.Library, x$package)))
   }
   native <- length(list.files(file.path(path, "libs"),
                               pattern = "[.](so|dll|dylib)$", recursive = TRUE)) > 0L
@@ -119,4 +135,4 @@ if ("COMPASS" %in% pkgs) {
   stopifnot(length(scores) > 1L, all(is.finite(scores)), all(scores >= 0 & scores <= 1))
   cat("COMPASS scores", length(scores), "range", range(scores), "\n")
 }
-if (phase == "warm") stopifnot(all(report$method == "cache"))
+if (phase == "warm") stopifnot(all(report$method %in% c("cache", "installed")))

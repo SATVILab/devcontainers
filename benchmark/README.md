@@ -6,9 +6,9 @@ before choosing an image. For example, the ACS report profile declares
 3.15 but pins BiocVersion 3.16.0. Resolve that discrepancy with the analysis
 owner before interpreting results.
 
-Use [renvvv 0.10.1](https://github.com/MiguelRodo/renvvv/releases/tag/v0.10.1)
+Use [renvvv 0.10.2](https://github.com/MiguelRodo/renvvv/releases/tag/v0.10.2)
 with renv 1.3.1 in the tooling library. The container example targets
-[renv-cache 1.19.0](https://github.com/MiguelRodo/DevContainerFeatures/pull/353).
+[renv-cache 1.19.1](https://github.com/MiguelRodo/DevContainerFeatures/pull/354).
 With older images, use `renv-cache-restore --restore` for an exact restore.
 The Feature can use its image tools for development when the project pins
 an older renv. Ordinary project sessions still load that pin.
@@ -235,3 +235,21 @@ Set both `OMP_NUM_THREADS=1` and `OPENBLAS_NUM_THREADS=1` **before
 starting R**. There is a material thread-dependent CD3+ count discrepancy
 on the historical image. Compare populations with the saved reference
 before using a different CPU, BLAS or threading configuration.
+
+### Checking a complete historical library
+
+Use `bash benchmark/run.sh 3.20 archive` for a cold native exact restore
+and an independent check of every namespace with the tooling library
+removed. Each probe uses a fresh R process and a disabled HTTP proxy
+target. The probe accepts a recommended CRAN package in R's own library
+only at its locked version. The diagnostic uses the pinned worker's
+internal plan and a disposable library. It reports partial installations
+even when native restore fails. Do not use it to update a working project.
+
+For 3.16, the stable Linux pak feed no longer lists the locked 0.8.0.
+The separate `archive-cran-pak` scope explicitly permits the checksummed
+CRAN source for that same version and may compile native code. This
+experiment changes transport and cannot certify recovery of the original
+binary. Public runners also lack access to two private ACS Git pins.
+No scope edits the historical lock. The staged `full` benchmark bootstraps
+the project's own renv before timing each phase, independently of the worker.
