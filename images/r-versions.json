@@ -2,7 +2,17 @@
   {
     "r": "3.6.3",
     "base": "docker.io/rocker/r-ver:3.6.3@sha256:9414f76c5f91f24617b5275b8fe4f4ff1313b3b10698a525cac0063c01f2ca6d",
+    "bioc": "",
+    "os": "debian-buster",
+    "platforms": [
+      "linux/amd64"
+    ]
+  },
+  {
+    "r": "3.6.3",
+    "base": "docker.io/bioconductor/bioconductor_docker:RELEASE_3_10@sha256:dbe121d95a31eaa88a493ae66aa4035a236b2e37c69341ae74acb405e126f0c6",
     "bioc": "3.10",
+    "os": "debian-buster",
     "platforms": [
       "linux/amd64"
     ]
@@ -10,7 +20,17 @@
   {
     "r": "4.0.5",
     "base": "docker.io/rocker/r-ver:4.0.5@sha256:fef68eaf0e829d464697948343ac440bbc189a0592b451eb99cddb46a8c8a7e3",
+    "bioc": "",
+    "os": "ubuntu-focal",
+    "platforms": [
+      "linux/amd64"
+    ]
+  },
+  {
+    "r": "4.0.3",
+    "base": "docker.io/bioconductor/bioconductor_docker:RELEASE_3_12@sha256:e50e0a06d1af66459408d8e11708c2bc79735e3f10aaef325c7359625311c704",
     "bioc": "3.12",
+    "os": "ubuntu-focal",
     "platforms": [
       "linux/amd64"
     ]
@@ -18,7 +38,27 @@
   {
     "r": "4.1.3",
     "base": "docker.io/rocker/r-ver:4.1.3@sha256:96be237557b98e5d34957ed4fcbf386999981119086cd4b4cfbafd5c2a47a3f4",
+    "bioc": "",
+    "os": "ubuntu-focal",
+    "platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ]
+  },
+  {
+    "r": "4.1.3",
+    "base": "docker.io/bioconductor/bioconductor_docker:RELEASE_3_14@sha256:432247fd1c323b649db4edc28dedf1684c4eefdb3f0d83fb246daacadce38328",
     "bioc": "3.14",
+    "os": "ubuntu-focal",
+    "platforms": [
+      "linux/amd64"
+    ]
+  },
+  {
+    "r": "4.2.3",
+    "base": "docker.io/rocker/r-ver:4.2.3@sha256:6dff804fb051f7c38cf9ebcaf307b5102b46e5187ffe2ce921d760a26facd693",
+    "bioc": "",
+    "os": "ubuntu-jammy",
     "platforms": [
       "linux/amd64",
       "linux/arm64"
@@ -26,8 +66,18 @@
   },
   {
     "r": "4.2.3",
-    "base": "docker.io/rocker/r-ver:4.2.3@sha256:6dff804fb051f7c38cf9ebcaf307b5102b46e5187ffe2ce921d760a26facd693",
+    "base": "docker.io/bioconductor/bioconductor_docker:RELEASE_3_16@sha256:97f41989b513f63605df6ee5913712288fb6722e6327faf5fb93fde2ff62ae76",
     "bioc": "3.16",
+    "os": "ubuntu-jammy",
+    "platforms": [
+      "linux/amd64"
+    ]
+  },
+  {
+    "r": "4.3.3",
+    "base": "docker.io/rocker/r-ver:4.3.3@sha256:732d15020af326da9e919c07f70ca32bf5d3e409220af32e0a4b6d0a89437309",
+    "bioc": "",
+    "os": "ubuntu-jammy",
     "platforms": [
       "linux/amd64",
       "linux/arm64"
@@ -35,8 +85,9 @@
   },
   {
     "r": "4.3.3",
-    "base": "docker.io/rocker/r-ver:4.3.3@sha256:732d15020af326da9e919c07f70ca32bf5d3e409220af32e0a4b6d0a89437309",
+    "base": "docker.io/bioconductor/bioconductor_docker:RELEASE_3_18@sha256:8c131494af2c1a4a8ff16656ac486e72fd0d1b135d4c06e54f17bf63cd3b86a3",
     "bioc": "3.18",
+    "os": "ubuntu-jammy",
     "platforms": [
       "linux/amd64",
       "linux/arm64"
@@ -45,7 +96,18 @@
   {
     "r": "4.4.3",
     "base": "docker.io/rocker/r-ver:4.4.3@sha256:3dae5d2eeddf74f10e0a81fb6b7ae350295e288000304f438b844b2c1e00fe2c",
+    "bioc": "",
+    "os": "ubuntu-noble",
+    "platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ]
+  },
+  {
+    "r": "4.4.2",
+    "base": "docker.io/bioconductor/bioconductor_docker:RELEASE_3_20@sha256:5053f59de1c1a79b5a05d820ba722bae62ded0c1042e547189aa0226f111ea7e",
     "bioc": "3.20",
+    "os": "ubuntu-noble",
     "platforms": [
       "linux/amd64",
       "linux/arm64"
@@ -54,7 +116,18 @@
   {
     "r": "4.5.3",
     "base": "docker.io/rocker/r-ver:4.5.3@sha256:f5a72ffeea7ed592b2a5990f87101beef8ef3cae0e4ff7327088e80368f0aef9",
+    "bioc": "",
+    "os": "ubuntu-noble",
+    "platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ]
+  },
+  {
+    "r": "4.5.2",
+    "base": "docker.io/bioconductor/bioconductor_docker:RELEASE_3_22@sha256:e34177896c1579f66d48b756e4229b58237499183a089da084af72d7aba1d40a",
     "bioc": "3.22",
+    "os": "ubuntu-noble",
     "platforms": [
       "linux/amd64",
       "linux/arm64"
@@ -63,7 +136,18 @@
   {
     "r": "4.6.2",
     "base": "docker.io/rocker/r-ver:4.6.2@sha256:b344cf44c8cfb787d9e091cb88a9694fbc771e7600edaa7b545030babfc05bf3",
+    "bioc": "",
+    "os": "ubuntu-resolute",
+    "platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ]
+  },
+  {
+    "r": "4.6.2",
+    "base": "docker.io/bioconductor/bioconductor_docker:RELEASE_3_24@sha256:4d674c1916aecfe940d95a8135fa67f2529aa431364fb3b7ff2d23a52a8ed363",
     "bioc": "3.24",
+    "os": "ubuntu-resolute",
     "platforms": [
       "linux/amd64",
       "linux/arm64"

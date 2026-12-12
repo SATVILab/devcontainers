@@ -46,14 +46,11 @@ jobs:
       - name: Build and smoke-test images
         env:
           ENTRY: ${{ toJSON(matrix.entry) }}
-          # The image build receives only its base digest and Bioconductor release.
-          PUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
         run: bash images/build-r.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         with:
-          name: r-${{ matrix.entry.r }}-${{ matrix.entry.runner }}
-          path: images/out/*.tar.gz
+          name: r-${{ matrix.entry.r }}-${{ matrix.entry.bioc || 'plain' }}-${{ matrix.entry.runner }}
+          path: images/out/
           retention-days: 1
 
   publish:
@@ -80,6 +77,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           bash images/publish-r.sh
-          gh release create "r-catalogue-${GITHUB_RUN_ID}" r-images.csv \
+          gh release create "r-catalogue-${GITHUB_RUN_ID}" r-images.csv r-tests.csv \
             --target "$GITHUB_SHA" --title "R image catalogue (${GITHUB_RUN_ID})" \
-            --notes "Exact R and Bioconductor versions, digests, and architectures." --latest=false
+            --notes "Exact R and Bioconductor versions, digests, platforms, layer sizes and cytometry tests." --latest=false
