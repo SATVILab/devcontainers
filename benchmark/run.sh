@@ -19,7 +19,7 @@ case "${2-small}" in
   flowCore) packages=(BH Biobase BiocGenerics cpp11 cytolib flowCore matrixStats Rcpp Rhdf5lib RProtoBufLib S4Vectors) ;;
   COMPASS) packages=(COMPASS) ;;
   full) packages=() ;;
-  archive) packages=() ;;
+  archive|archive-cran-pak) packages=() ;;
   *) exit 2 ;;
 esac
 root=$(mktemp -d)
@@ -33,7 +33,8 @@ echo 'lock,phase,policy,seconds,hits,binaries,sources,compiled_sources,deviation
 status=0
 steps=('cold exact_or_newer' 'warm exact_or_newer' 'retry exact')
 if [[ ${2-} == COMPASS ]]; then steps=('cold exact' 'warm exact'); fi
-if [[ ${2-} == archive ]]; then
+if [[ ${2-} == archive-cran-pak ]]; then export ARCHIVE_CRAN_PAK=1; fi
+if [[ ${2-} == archive* ]]; then
   export VERIFY_ARCHIVE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
   steps=('cold exact')
 fi

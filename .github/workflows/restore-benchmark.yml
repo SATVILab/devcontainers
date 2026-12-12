@@ -6,7 +6,7 @@ on:
     inputs:
       scope:
         type: choice
-        options: [small, flowCore, COMPASS, full, archive]
+        options: [small, flowCore, COMPASS, full, archive, archive-cran-pak]
         default: small
 permissions:
   contents: read
@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
+
       matrix:
         include:
           - bioc: '3.16'

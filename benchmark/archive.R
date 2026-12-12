@@ -14,8 +14,20 @@ install <- function() {
   dir.create("downloads")
   plan <- renvvv:::.policy_plan(locked, library, "exact", TRUE, character(),
                                  normalizePath("downloads"))
-  print(plan$blocked)
-  stopifnot(!length(plan$blocked))
+  blocked <- plan$blocked
+  if (identical(blocked, "pak") && Sys.getenv("ARCHIVE_CRAN_PAK") == "1") {
+    stopifnot(identical(records$pak$Version, "0.8.0"),
+              identical(records$pak$Repository, "https://r-lib.github.io/p/pak/stable/source/linux-gnu/x86_64"))
+    message("Explicit transport exception: building pak 0.8.0 from archived CRAN source, not the retired r-lib binary")
+    path <- file.path(root, "pak_0.8.0.tar.gz")
+    download.file("https://cran.r-project.org/src/contrib/Archive/pak/pak_0.8.0.tar.gz", path, mode = "wb")
+    sha <- strsplit(system2("sha256sum", shQuote(path), stdout = TRUE), " ")[[1]][1]
+    stopifnot(sha == "853fddebcdae528c3f6ec1ff7833b3bf368c5693b565891bb0e27de0e18c2867")
+    plan$records$pak <- list(Package = "pak", Version = "0.8.0", Source = "Local", Path = path)
+    plan$acquisition["pak"] <- "source"
+    blocked <- character()
+  }
+  if (length(blocked)) stop("Unresolved repository for ", paste(blocked, collapse = ", "))
   target <- locked
   target$Packages <- plan$records
   urls <- plan$repositories
