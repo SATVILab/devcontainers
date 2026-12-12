@@ -18,6 +18,8 @@ if (phase == "warm") {
              HTTP_PROXY = "http://127.0.0.1:1", HTTPS_PROXY = "http://127.0.0.1:1",
              NO_PROXY = "", no_proxy = "")
 }
+cat(R.version.string, "renv", as.character(packageVersion("renv")), "renvvv",
+    as.character(packageVersion("renvvv")), "policy", policy, "phase", phase, "\n")
 before <- tools::md5sum(lock)
 stopifnot(file.copy(lock, file.path(root, "renv.lock")))
 setwd(root)
@@ -53,4 +55,10 @@ with(report, cat(sprintf(
   sum(loaded & requested != actual), sum(!loaded), length(records) - nrow(report))))
 stopifnot(all(report$loaded))
 if (policy == "exact") stopifnot(all(report$actual == report$requested))
+if ("flowCore" %in% pkgs) {
+  .libPaths(library)
+  frame <- flowCore::flowFrame(matrix(as.numeric(1:6), ncol = 2,
+                                      dimnames = list(NULL, c("A", "B"))))
+  stopifnot(nrow(flowCore::exprs(frame)) == 3L)
+}
 if (phase == "warm") stopifnot(all(report$method == "cache"))
