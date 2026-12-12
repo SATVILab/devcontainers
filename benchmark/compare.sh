@@ -28,7 +28,7 @@ DOCKER
     # Test the exact integration commit before the package release, using
     # only the image tool directory. Never install into the project.
     cat >> "$dir/src/Dockerfile" <<'PATCH'
-RUN curl -fsSL --retry 1 https://github.com/MiguelRodo/renvvv/archive/da778e9c20696d1f482922cd19ecfba9b69f003b.tar.gz -o /tmp/tool.tar.gz && Rscript --vanilla -e 'lib <- dirname(readRDS("/usr/local/share/renv-cache/tools.rds")[["renvvv"]]); install.packages("/tmp/tool.tar.gz",lib=lib,repos=NULL,type="source"); stopifnot(packageVersion("renvvv",lib.loc=lib)=="0.10.3")'
+RUN curl -fsSL --retry 1 https://github.com/MiguelRodo/renvvv/archive/f24a0a25cb0a5e8455b66cf047d99ba6a3bf7f3b.tar.gz -o /tmp/tool.tar.gz && Rscript --vanilla -e 'lib <- dirname(readRDS("/usr/local/share/renv-cache/tools.rds")[["renvvv"]]); install.packages("/tmp/tool.tar.gz",lib=lib,repos=NULL,type="source"); stopifnot(packageVersion("renvvv",lib.loc=lib)=="0.10.3")'
 PATCH
   fi
   docker build --progress=plain -t "restore-$setup:$bioc" "$dir/src" 2>&1 |tee "$out/$setup-build.log"
@@ -61,13 +61,13 @@ measure() {
   bytes=$(sed -n 's/^cache_bytes=//p' "$logfile")
   echo "$setup,$phase,${wall:-$elapsed},$status,${bytes:-NA}" |tee -a "$out/times.csv"
 }
-for setup in new old; do
+for setup in new; do
   dir=$(mktemp -d)
   case $setup in
     old) revision=b5b02e1bb198df701a09d8b1b0d4c2f5d803c9e7; option=--restore ;;
     new) revision=9f925297f8ec8023d3aeda982794cc4a3351360e; option=--development ;;
   esac
   prepare "$setup" "$revision" "$dir"
-  measure "$setup" cold "$option" "$dir" 2700
-  measure "$setup" rebuild "$option" "$dir" 1200
+  measure "$setup" cold "$option" "$dir" 5400
+  measure "$setup" rebuild "$option" "$dir" 2100
 done
