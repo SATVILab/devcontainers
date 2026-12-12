@@ -26,11 +26,11 @@ setwd(root)
 locked <- renv::lockfile_read(lock)
 records <- locked$Packages
 pkgs <- if (length(args) > 4L) args[-(1:4)] else setdiff(names(records), "renv")
-if (identical(pkgs, "COMPASS")) {
+if (identical(pkgs, "COMPASS") || length(args) == 4L) {
   # These two historical CRAN snapshots retain builds absent from latest.
   # Expose only exact package/version pairs on the matching system. Git and
   # Bioconductor pins stay bound to their original providers.
-  if (phase == "cold") options(renvvv.providers = function() {
+  if (phase != "warm") options(renvvv.providers = function() {
     repos <- unlist(locked$R$Repositories)
     bioc <- locked$Bioconductor$Version
     date <- switch(bioc, "3.16" = "jammy/2024-12-03", "3.20" = "noble/2025-08-15")
@@ -51,6 +51,8 @@ if (identical(pkgs, "COMPASS")) {
     }
     found
   })
+}
+if (identical(pkgs, "COMPASS")) {
   # Full lockfile records store dependencies as vectors, including R constraints.
   repeat {
     hard <- unlist(lapply(records[pkgs], function(x)
@@ -80,7 +82,10 @@ report <- do.call(rbind, lapply(rows, function(x) {
               read.dcf(file.path(path, "DESCRIPTION"), "Version")[1, 1] == x$actual_version)
     if (nzchar(Sys.readlink(path))) stopifnot(startsWith(normalizePath(path), paste0(cache, "/")))
   }
-  data.frame(package = x$package, requested = records[[x$package]]$Version,
+  native <- length(list.files(file.path(path, "libs"),
+                              pattern = "[.](so|dll|dylib)$", recursive = TRUE)) > 0L
+  data.frame(compiled = x$acquisition == "source" && native,
+             package = x$package, requested = records[[x$package]]$Version,
              actual = x$actual_version, method = x$acquisition, loaded = loaded,
              outcome = x$outcome, origin = x$origin)
 }))
@@ -96,7 +101,7 @@ if (nzchar(Sys.getenv("GITHUB_STEP_SUMMARY"))) {
 with(report, cat(sprintf(
   "%s,%s,%s,%.2f,%d,%d,%d,%d,%d,%d,%d\n", basename(lock), phase, policy,
   elapsed, sum(method == "cache"), sum(method == "binary"), sum(method == "source"),
-  sum(method == "source" & vapply(records[package], function(p) identical(p$NeedsCompilation, "yes"), FALSE)),
+  sum(compiled),
   sum(loaded & requested != actual), sum(!loaded), length(records) - nrow(report))))
 stopifnot(all(report$loaded))
 if (policy == "exact") stopifnot(all(report$actual == report$requested))
