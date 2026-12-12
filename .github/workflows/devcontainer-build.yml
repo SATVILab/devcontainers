@@ -60,12 +60,14 @@ jobs:
           docker run --rm --network none --user rstudio --entrypoint /bin/bash -i \
             local/devcontainers-offline-check:ci -s <<'SMOKE'
           set -euo pipefail
-          setupmjr --version | grep -Fx "setupmjr version 0.14.0"
+          setupmjr --version | grep -Fx "setupmjr version 0.15.0"
           repos --version | grep -Fx "repos version 2.10.0"
           arf --version | grep -Fx "arf 0.7.2"
           setupmjr r
           arf config check
           grep -Fx "auto_match = false" "$HOME/.config/arf/arf.toml"
+          grep -F "object_length_linter = NULL" "$HOME/.lintr"
+          grep -F "object_name_linter = NULL" "$HOME/.lintr"
           work=$(mktemp -d)
           mkdir "$work/project"
           cd "$work/project"
