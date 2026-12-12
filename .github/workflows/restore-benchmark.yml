@@ -6,7 +6,7 @@ on:
     inputs:
       scope:
         type: choice
-        options: [small, flowCore, COMPASS, full]
+        options: [small, flowCore, COMPASS, full, archive]
         default: small
 permissions:
   contents: read

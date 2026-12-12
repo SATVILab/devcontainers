@@ -22,6 +22,7 @@ cat(R.version.string, "renv", as.character(packageVersion("renv")), "renvvv",
     as.character(packageVersion("renvvv")), "policy", policy, "phase", phase, "\n")
 before <- tools::md5sum(lock)
 stopifnot(file.copy(lock, file.path(root, "renv.lock")))
+script <- normalizePath("benchmark/archive.R")
 setwd(root)
 locked <- renv::lockfile_read(lock)
 records <- locked$Packages
@@ -65,6 +66,10 @@ if (identical(pkgs, "COMPASS")) {
   }
 }
 stopifnot(all(pkgs %in% names(records)))
+if (Sys.getenv("VERIFY_ARCHIVE") == "1") {
+  source(script)
+  quit(status = 0L)
+}
 elapsed <- system.time({
   result <- tryCatch(renvvv::renvvv_restore(
     backend = "native", binary_policy = policy, details = TRUE,
