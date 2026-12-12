@@ -1,0 +1,24 @@
+name: Historical FlowJo reference
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['flowjo-reference/**', '.github/workflows/flowjo-reference.yml']
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Inspect the archived image and gate the public control offline
+        run: bash flowjo-reference/run.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: flowjo-reference
+          path: reference-output/
+          retention-days: 30
+          if-no-files-found: error
