@@ -1,6 +1,7 @@
 name: Historical restore
 on:
-  pull_request:
+  push:
+    branches: [codex/validate-historical-14]
     paths: ['benchmark/**', '.github/workflows/restore-benchmark.yml']
   workflow_dispatch:
     inputs:
@@ -13,10 +14,12 @@ permissions:
 jobs:
   restore:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 65
     strategy:
       fail-fast: false
       matrix:
+        scope: [flowCore, full]
+        bioc: ['3.16', '3.20']
         include:
           - bioc: '3.16'
             image: bioconductor/bioconductor_docker:RELEASE_3_16@sha256:97f41989b513f63605df6ee5913712288fb6722e6327faf5fb93fde2ff62ae76
@@ -25,7 +28,7 @@ jobs:
     container:
       image: ${{ matrix.image }}
     env:
-      SCOPE: ${{ inputs.scope || 'small' }}
+      SCOPE: ${{ matrix.scope }}
       BIOC: ${{ matrix.bioc }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
