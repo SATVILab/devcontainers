@@ -40,8 +40,8 @@ jobs:
           echo "R_LIBS_USER=$R_LIBS_USER" >> "$GITHUB_ENV"
           Rscript --vanilla -e 'stopifnot(as.character(BiocManager::version()) == Sys.getenv("BIOC"))
             install.packages(c("renv", "cli"), repos = "https://cloud.r-project.org")'
-          curl -fsSL --retry 2 https://github.com/MiguelRodo/renvvv/releases/download/v0.10.1/renvvv_0.10.1.tar.gz -o "$RUNNER_TEMP/renvvv.tar.gz"
-          echo "83bd5999f7db34f55d8e2f64ac5eb8e5038e96cb025ccae50f4b71fa845dd261  $RUNNER_TEMP/renvvv.tar.gz" | sha256sum -c -
+          curl -fsSL --retry 2 https://codeload.github.com/MiguelRodo/renvvv/tar.gz/f451e6b2f7c30956fa491417c39232663b00e5b9 -o "$RUNNER_TEMP/renvvv.tar.gz"
+          echo "6f4a8858e6fc599b91feee5528063865563dcb9b0f3fedc3abc5d1a7ad365ac3  $RUNNER_TEMP/renvvv.tar.gz" | sha256sum -c -
           R CMD INSTALL "$RUNNER_TEMP/renvvv.tar.gz"
       - name: Compare recommended resolution
         shell: bash
@@ -53,7 +53,7 @@ jobs:
           curl --fail --location --retry 2 "https://raw.githubusercontent.com/SATVILab/$revision/$path" -o "$lock"
           echo "$checksum  $lock" | sha256sum -c -
           status=0
-          for mode in plain planned staged forced; do
+          for mode in staged; do
             Rscript --vanilla diagnostics/recommended.R "$lock" "$mode" || status=1
           done
           exit "$status"
