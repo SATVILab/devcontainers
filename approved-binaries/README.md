@@ -17,7 +17,7 @@ and the bare R base-image catalogue do not change.
 Adding reviewed locks enables image prewarming even when
 `RENVVV_RELEASE_CATALOGUE` is empty. In that case only the ordinary
 upstream and configured R repositories are used. With neither additional
-locks nor a catalogue the existing smoke build runs unchanged. Set
+locks nor a catalogue, only the original smoke lock is prewarmed. Set
 `RENVVV_PROVIDER_PROFILE=none` to skip this optional step entirely. Only
 use a trusted, public schema-1 JSON catalogue. Never provide a token in a
 build argument. For local review, put a catalogue at
@@ -102,3 +102,27 @@ Omitting the path selects the root `renv.lock`. Omitting the commit uses
 HEAD, which can change. The example requests exact warming only. To enable
 reviewed GitHub assets, also set the optional `releaseCatalogue` Feature
 option to a trusted public HTTPS catalogue URL.
+
+### Image provisioning tools
+
+The main R 4.6.2 image includes the upstream pak 0.11.2 Linux binary
+and an isolated, read-only [cache-aware renv engine](https://github.com/rstudio/renv/commit/1ca554e79ff7d075de9742ad777ce3f698098f6e)
+under `RENVVV_TOOL_DIR`. These tools are available for eligible operations
+in sessions that can see the site tools. Projects keep their own renv pins.
+Do not add the engine directory to project library paths.
+
+Automatic use requires a renvvv version that selects this engine. The
+existing renv-cache Feature retains its own defaults. To exercise the
+engine with its older renvvv 0.9.0, use the following settings for a
+single session with the preinstalled tools available.
+
+```r
+options(renvvv.pak_renv_ref = "1ca554e79ff7d075de9742ad777ce3f698098f6e",
+        renvvv.provision_renv = TRUE)
+# Pass backend = "auto" to an eligible renvvv call.
+```
+
+Use `backend = "native"` or set `RENV_CONFIG_PAK_ENABLED=FALSE` to
+opt out. Explicit binary-policy warming still uses native renv to
+preserve the selected archive. The image does not change project
+activation files or invoke package updates when a workspace opens.

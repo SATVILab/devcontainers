@@ -8,17 +8,20 @@ ARG RENVVV_PROVIDER_PROFILE=satvi
 ARG RENVVV_PROVIDER_URLS=
 ARG RENVVV_RELEASE_CATALOGUE=
 ARG RENVVV_PREWARM_RELAXED=true
-ENV RENVVV_PROVIDER_PROFILE=${RENVVV_PROVIDER_PROFILE} \
+ENV RENVVV_TOOL_DIR=/opt/renvvv/engines \
+    RENVVV_PROVIDER_PROFILE=${RENVVV_PROVIDER_PROFILE} \
     RENVVV_PROVIDER_URLS=${RENVVV_PROVIDER_URLS} \
     RENVVV_PROVIDER_SATVI_URLS=https://satvilab.r-universe.dev
 RUN --mount=type=bind,target=/inputs --mount=type=tmpfs,target=/tmp \
     set -eu; \
+    export R_LIBS_USER=/tmp/tools RENV_PATHS_ROOT=/tmp/renv; \
+    mkdir -p "$R_LIBS_USER"; \
+    Rscript --vanilla /inputs/runtime-tools.R; \
+    chmod -R a+rX,go-w "$RENVVV_TOOL_DIR"; \
     set -- /inputs/locks/*/renv.lock; \
     if [ "$RENVVV_PROVIDER_PROFILE" != none ] && \
        { [ -n "$RENVVV_RELEASE_CATALOGUE" ] || [ -f "$1" ]; }; then \
-      export R_LIBS_USER=/tmp/tools RENV_PATHS_ROOT=/tmp/renv; \
-      mkdir -p "$R_LIBS_USER" /renv/cache; \
-      Rscript --vanilla /inputs/install-tools.R; \
+      mkdir -p /renv/cache; \
       Rscript --vanilla /inputs/prewarm.R; \
       chmod -R a+rX /renv/cache; \
     fi

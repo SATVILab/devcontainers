@@ -3,7 +3,7 @@ name: 'Pre-build Dev Container'
 on:
   pull_request:
     branches: [main]
-    paths: [".devcontainer/**", ".github/workflows/devcontainer-build.yml"]
+    paths: [".devcontainer/**", ".github/engine-probe.R", ".github/workflows/devcontainer-build.yml"]
   push:
     tags:
       - 'v*'
@@ -55,6 +55,10 @@ jobs:
           imageName: local/devcontainers-offline-check
           imageTag: ci
           push: never
+      - name: Verify pak and the isolated engine as a non-root user offline
+        run: |
+          docker run --rm --network none --user rstudio --entrypoint Rscript -i \
+            local/devcontainers-offline-check:ci --vanilla - < .github/engine-probe.R
       - name: Restore pinned packages as a non-root user offline
         run: |
           docker run --rm --network none --user rstudio --entrypoint /bin/bash -i \
