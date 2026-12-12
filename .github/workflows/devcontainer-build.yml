@@ -118,6 +118,7 @@ jobs:
         env:
           RENVVV_PROVIDER_PROFILE: ${{ vars.RENVVV_PROVIDER_PROFILE || 'satvi' }}
           RENVVV_PROVIDER_URLS: ${{ vars.RENVVV_PROVIDER_URLS }}
+          RENVVV_PREWARM_RELAXED: ${{ vars.RENVVV_PREWARM_RELAXED || 'true' }}
           RENVVV_RELEASE_CATALOGUE: ${{ vars.RENVVV_RELEASE_CATALOGUE }}
         uses: MiguelRodo/actions/prebuild-devcontainer@bf850afe48d42ac221079cfede39021d0574c15a # v3.0.0
         with:

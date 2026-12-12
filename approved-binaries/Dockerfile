@@ -5,6 +5,7 @@ RUN --mount=type=bind,source=install-tools.R,target=/install-tools.R \
     mkdir -p /opt/tools && Rscript --vanilla /install-tools.R
 
 FROM tooling AS cold
+ARG RENVVV_PREWARM_RELAXED=true
 ENV RENVVV_PROVIDER_PROFILE=auto \
     RENVVV_RELEASE_CATALOGUE=/inputs/releases.json \
     RENV_PATHS_ROOT=/tmp/renv

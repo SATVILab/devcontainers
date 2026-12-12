@@ -30,7 +30,7 @@ jobs:
       - name: Exercise the production recipe with no matching releases
         run: |
           echo '{"schema":1,"assets":[]}' > .devcontainer/releases.json
-          docker build --progress=plain --build-arg RENVVV_RELEASE_CATALOGUE=/inputs/releases.json \
+          docker build --progress=plain --build-arg RENVVV_PREWARM_RELAXED=false --build-arg RENVVV_RELEASE_CATALOGUE=/inputs/releases.json \
             -t fallback:local .devcontainer
           docker run --rm --network none --user rstudio fallback:local sh -ec '
             test "$RENVVV_PROVIDER_SATVI_URLS" = https://satvilab.r-universe.dev

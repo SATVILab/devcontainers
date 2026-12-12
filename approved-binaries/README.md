@@ -34,8 +34,14 @@ build argument. For local review, put a catalogue at
    and acquisition methods in the build log. A selected download alone does
    not prove installation. Look for `binary` or `cache`. Missing matches
    retain the ordinary exact prewarm path, which can compile from source.
-   An incomplete prewarm stops the build. Verify the original locks remain
-   unchanged and test a clean project with `renv-cache-restore --restore`.
+   Each lock gets an exact pass first. By default a relaxed follow-up can
+   add alternatives for missing packages to the image cache. Set
+   `RENVVV_PREWARM_RELAXED=false` to request only exact entries. The log
+   counts exact matches, deviations and unresolved packages, with requested
+   and actual versions. Either mode keeps useful partial results. Configuration,
+   integrity and permission errors still stop the build. A warm cache cannot
+   establish reproducibility. Verify the original locks remain unchanged and
+   test a clean project with `renv-cache-restore --restore`.
 
 Use a versioned HTTPS URL in place of the local path for shared builds.
 GitHub repository variables with these same names configure the existing
@@ -51,7 +57,7 @@ Rebuild with `RENVVV_PROVIDER_PROFILE=none` to disable optional providers.
 
 ### Disposable Linux test
 
-From the repository root on an x86-64 Docker runner:
+Run from the repository root on an x86-64 Docker runner.
 
 ```sh
 bash approved-binaries/check.sh

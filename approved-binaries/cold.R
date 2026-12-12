@@ -23,3 +23,18 @@ row <- report$results[[1L]]$packages[[1L]]
 print(row[c("package", "acquisition", "actual_version")])
 stopifnot(length(report$assets) == 1L, row$package == "tinyindex",
           identical(row$acquisition, "binary"), row$actual_version == "1.0-0")
+stopifnot(identical(report$results[[1L]]$status, "complete"))
+# Partial prewarming is useful. Check how each outcome is reported separately.
+sample <- report$results[[1L]]
+sample$status <- "partial"
+alternative <- missing <- sample$packages[[1L]]
+alternative$actual_version <- "1.0-1"
+alternative$state <- "substituted@1.0-1"
+missing$state <- missing$acquisition <- "missing"
+missing$actual_version <- NA_character_
+sample$packages <- c(sample$packages, list(alternative, missing))
+log <- capture.output(counts <- summarize_coverage(sample))
+stopifnot(identical(counts, c(exact = 1L, deviations = 1L, unresolved = 1L)),
+          any(grepl("requested 1.0-0 actual 1.0-1", log, fixed = TRUE)),
+          any(grepl("unresolved tinyindex", log, fixed = TRUE)))
+cat("Verified synthetic partial coverage reporting.\n")
