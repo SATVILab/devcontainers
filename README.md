@@ -6,7 +6,7 @@ Semantically versioned, pre-built [dev containers](https://containers.dev/) inte
 
 | Branch | Description | Image |
 |--------|-------------|-------|
-| `main` | Default R-focused container (BioConductor base, Quarto, renv), with Python included | `ghcr.io/satvilab/devcontainers-main:<tag>` |
+| `main` | R 4.6.2, Bioconductor 3.24, Quarto, Python, arf and renv-cache | `ghcr.io/satvilab/devcontainers-main:<tag>` |
 | `<name>` | Branch name describes the container (e.g. `python`) | `ghcr.io/satvilab/devcontainers-<name>:<tag>` |
 
 ## How to use
@@ -15,7 +15,7 @@ Add a `.devcontainer/devcontainer.json` to your project referencing the desired 
 
 ```json
 {
-  "image": "ghcr.io/satvilab/devcontainers-main:v0.2.0",
+  "image": "ghcr.io/satvilab/devcontainers-main:v0.4.0",
   "customizations": {
     "vscode": {
       "extensions": [
@@ -28,6 +28,15 @@ Add a `.devcontainer/devcontainer.json` to your project referencing the desired 
 ```
 
 This works with both VS Code and [Positron](https://github.com/posit-dev/positron).
+
+The development image includes arf 0.7.2, setupmjr 0.14.0 and repos 2.10.0.
+It runs `setupmjr r` at container creation to set console defaults for
+`rstudio`, preserving any existing arf configuration. Run `arf` to start R.
+
+The image includes [renv-cache 1.18.1](https://miguelrodo.github.io/DevContainerFeatures/features/renv-cache.html).
+The built-in cache contains a small test fixture. For offline work, prewarm
+your project's dependencies and keep `/renv/runtime` writable. To restore
+a project manually, run `renv-cache-restore --restore` in its root.
 
 ## R base images
 
@@ -45,6 +54,11 @@ passed the startup tests. R 3.6 and 4.0 are for historical projects. Current
 projr needs R 4.1 or newer.
 
 ## Adding or updating a container
+
+A pull request changing the default development image builds a local candidate.
+It checks the console configuration and restores a locked package as
+`rstudio` with networking disabled. The default image can be released from
+**Pre-build Dev Container** on `main` with an exact version or a version bump.
 
 Images are built and stored in this repository's GitHub Container Registry using the [`MiguelRodo/actions/prebuild-devcontainer`](https://github.com/MiguelRodo/actions) GitHub Action. A new image is built and published whenever a tag is pushed.
 
