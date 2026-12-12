@@ -9,7 +9,10 @@ owner before interpreting results.
 Use [renvvv 0.10.2](https://github.com/MiguelRodo/renvvv/releases/tag/v0.10.2)
 with renv 1.3.1 in the tooling library. The container example targets
 [renv-cache 1.19.1](https://github.com/MiguelRodo/DevContainerFeatures/pull/354).
-With older images, use `renv-cache-restore --restore` for an exact restore.
+The released `ghcr.io/satvilab/devcontainers-main:v0.5.0` contains
+renv-cache 1.18.1. Use `renv-cache-restore --restore` there. The
+`--development` examples below require an image that supports this option.
+Do not install a second storage Feature on top of an existing one.
 The Feature can use its image tools for development when the project pins
 an older renv. Ordinary project sessions still load that pin.
 
@@ -33,7 +36,7 @@ select the project library explicitly and keep the structured result.
 
 ```r
 target <- renv::paths$library(project = getwd())
-result <- renvvv::renvvv_restore(
+result <- renvvv::renv3_restore(
   args_restore = list(project = getwd(), library = target),
   binary_policy = "exact_or_newer", details = TRUE
 )
@@ -43,8 +46,15 @@ lapply(result$packages, function(x)
       "acquisition", "outcome", "usability")])
 ```
 
-On a cluster with a configured project image, use the same runtime for
-restores and analysis.
+The package name is `renvvv`. In the release used here,
+`renv3_restore()` and `renvvv_restore()` share the same implementation.
+For newer project discovery and restore entry points, check the
+[installed version and guide](https://miguelrodo.github.io/renvvv/).
+
+On a cluster with a renv-cache image, use the same runtime for restores
+and analysis. For SIFs labelled `io.github.miguelrodo.r-packages=1`,
+[automatic scratch binding](https://miguelrodo.github.io/apptainermjr/guide.html#automatic-r-package-storage)
+is a separate layout. The label alone does not supply this CLI.
 
 ```bash
 runtime="${SCRATCH:?Set SCRATCH}/renv/cytometry"
@@ -80,7 +90,9 @@ cache entry. Do not rewrite the lockfile to make that dependency disappear.
 * [Policy, cache and recovery](https://miguelrodo.github.io/renvvv/articles/provisioning.html)
   and [provider discovery](https://miguelrodo.github.io/renvvv/articles/providers.html)
   are maintained on the renvvv site.
-* Check the [SATVI catalogue](https://github.com/SATVILab/r-binaries/blob/main/COVERAGE.md)
+* Check the [hosted package list](https://satvilab.r-universe.dev/packages)
+  and upstream Bioconductor indexes first. With maintainer access, check
+  the [SATVI catalogue](https://github.com/SATVILab/r-binaries/blob/main/COVERAGE.md)
   before [requesting a missing binary](https://github.com/SATVILab/r-binaries/issues/new).
   Supply the package version, source URL and revision, R patch, Bioconductor
   release, OS, architecture and failed provider checks. Omit credentials,
