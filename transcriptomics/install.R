@@ -1,12 +1,13 @@
-options(timeout=600, Ncpus=2L)
+options(timeout=150, Ncpus=2L)
 series <- Sys.getenv("TRANSCRIPTOMICS_SERIES")
 stopifnot(series %in% c("historical","current"))
 older <- series=="historical"
+if (older) stopifnot(getRversion()=="4.3.3")
 mirror <- "https://packagemanager.posit.co/cran/__linux__/"
-os <- if (older) "noble/" else "resolute/"
+os <- if (older) "jammy/" else "resolute/"
 cran <- function(day) paste0(mirror,os,day)
 snapshot <- cran(if (older) "2025-06-09" else "2026-12-11")
-bioc <- if (older) "3.21" else "3.24"
+bioc <- if (older) "3.18" else "3.24"
 base <- paste0("https://bioconductor.org/packages/",bioc,"/")
 repos <- c(CRAN=snapshot,
   binary=if (older) paste0(base,"container-binaries/bioconductor_docker") else

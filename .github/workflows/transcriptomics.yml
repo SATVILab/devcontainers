@@ -1,6 +1,11 @@
 name: Transcriptomics R environments
 on:
   workflow_dispatch:
+    inputs:
+      series:
+        type: choice
+        options: [both, historical, current]
+        default: both
 permissions:
   contents: read
 jobs:
@@ -9,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        series: [historical, current]
+        series: ${{ fromJSON(inputs.series == 'both' && '["historical","current"]' || format('["{0}"]', inputs.series)) }}
     permissions:
       contents: read
       packages: write
