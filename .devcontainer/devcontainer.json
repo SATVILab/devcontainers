@@ -21,7 +21,7 @@
     "ghcr.io/MiguelRodo/DevContainerFeatures/build-info:1.4.2": {},
     "ghcr.io/MiguelRodo/DevContainerFeatures/utils:1.2.2": {
       "reposVersion": "2.10.0",
-      "setupmjrVersion": "0.14.0"
+      "setupmjrVersion": "0.15.0"
     },
     "ghcr.io/miguelrodo/devcontainerfeatures/renv-cache:1.18.1": {},
     "ghcr.io/rocker-org/devcontainer-features/apt-packages:1": {

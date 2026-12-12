@@ -15,7 +15,7 @@ Add a `.devcontainer/devcontainer.json` to your project referencing the desired 
 
 ```json
 {
-  "image": "ghcr.io/satvilab/devcontainers-main:v0.4.0",
+  "image": "ghcr.io/satvilab/devcontainers-main:v0.5.0",
   "customizations": {
     "vscode": {
       "extensions": [
@@ -29,9 +29,11 @@ Add a `.devcontainer/devcontainer.json` to your project referencing the desired 
 
 This works with both VS Code and [Positron](https://github.com/posit-dev/positron).
 
-The development image includes arf 0.7.2, setupmjr 0.14.0 and repos 2.10.0.
-It runs `setupmjr r` at container creation to set console defaults for
-`rstudio`, preserving any existing arf configuration. Run `arf` to start R.
+The development image includes arf 0.7.2, setupmjr 0.15.0 and repos 2.10.0.
+When the container is created, `setupmjr r` configures arf and writes
+`~/.lintr` for `rstudio`. It preserves existing files. The default lint
+rules relax object naming and name length checks. Install the lintr
+package in your project to run linting. Run `arf` to start R.
 
 The image includes [renv-cache 1.18.1](https://miguelrodo.github.io/DevContainerFeatures/features/renv-cache.html).
 The built-in cache contains a small test fixture. For offline work, prewarm
