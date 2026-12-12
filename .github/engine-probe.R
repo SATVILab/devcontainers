@@ -37,4 +37,5 @@ print(result[c("status", "selected_backend", "effective_backends")])
 stopifnot(identical(result$status, "complete"), identical(result$provisioner$commit, ref),
           identical(result$selected_backend, "pak"), "pak" %in% result$effective_backends,
           identical(before, tools::md5sum("renv.lock")), !dir.exists(file.path(lib, "renv")),
+          startsWith(normalizePath(file.path(lib, "engineProbe")), paste0(root, "/cache/")),
           !dir.exists(file.path(lib, "pak")), loadNamespace("engineProbe", lib.loc = lib)$answer() == 42L)
