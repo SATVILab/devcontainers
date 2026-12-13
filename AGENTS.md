@@ -5,3 +5,7 @@
 - Keep project locks and historical Git revisions intact. Use exact mode for archival comparisons. Check installed versions and namespace loading alongside failures, deviations, cache hits and compilation counts. Never treat a partial library as a reproduced analysis.
 - For image changes use the relevant smoke or catalogue workflow. For startup changes see `benchmark/README.md` and compare cold, retained and disconnected runs with the same inputs. Report the image digest, lock checksum, tool versions, elapsed time and incremental storage.
 - Follow `cytometry/README.md` for FlowJo validation, including thread settings and population comparisons. Keep patient data and private credentials out of fixtures and logs. Separate measured platforms from proposed support.
+
+## Coding and review
+
+For coding and code review, read `.agents/skills/ponytail/SKILL.md` and use full mode by default. Use ultra only when explicitly requested. Repository-specific requirements for correctness, reproducibility, security and validation take precedence.
