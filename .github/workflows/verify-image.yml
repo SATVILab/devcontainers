@@ -1,0 +1,93 @@
+name: Verify published image
+'on':
+  push:
+    branches:
+    - verify/published-main-v0.6.0
+permissions:
+  contents: read
+  packages: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        ref: df07f3b772b3f40ad4151893285a3a694616b434
+        persist-credentials: false
+    - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    - name: Compare live tags with all four publication receipts
+      env:
+        IMAGE: ghcr.io/satvilab/devcontainers-main
+        TAG: v0.6.0
+        DIGEST: sha256:4f06bc9cb0350e4fe153412b68dc141b45fb69c8d2eb200a4022701772d5deea
+      run: |
+        set -euo pipefail
+        for alias in "$TAG" "${TAG%.*}" "${TAG%%.*}" latest; do
+          docker pull "$IMAGE:$alias" 2>&1 | tee "$RUNNER_TEMP/pull.log"
+          grep -Fx "Digest: $DIGEST" "$RUNNER_TEMP/pull.log"
+        done
+        ref="$IMAGE@$DIGEST"
+        docker image inspect "$ref" --format '{{.Os}}/{{.Architecture}}' | grep -Fx linux/amd64
+        jq -n --arg image "$ref" '{image:$image}' > .devcontainer/devcontainer.json
+        echo "Verified $IMAGE:$TAG@$DIGEST"
+        docker run --rm --network none --entrypoint container-info "$ref" | grep -Fx "  Version : $TAG"
+        docker tag "$ref" local/devcontainers-offline-check:ci
+    - name: Start from the digest and execute inherited lifecycle hooks
+      uses: devcontainers/ci@513af61f4de4f75d37e4438f184ba4358f0fc1ca
+      with:
+        imageName: local/published-startup
+        push: never
+        runCmd: test -s "$HOME/.config/arf/arf.toml" && test -s "$HOME/.lintr"
+    - name: Verify pak and the isolated engine as a non-root user offline
+      run: |
+        docker run --rm --network none --user rstudio --entrypoint Rscript -i \
+          local/devcontainers-offline-check:ci --vanilla - < .github/engine-probe.R
+    - name: Restore pinned packages as a non-root user offline
+      run: |
+        docker run --rm --network none --user rstudio --entrypoint /bin/bash -i \
+          local/devcontainers-offline-check:ci -s <<'SMOKE'
+        set -euo pipefail
+        setupmjr --version | grep -Fx "setupmjr version 0.19.0"
+        echo "f2eb370332e62e6b7c5e2bb639fe8099fe72b6605ef79d24b49a029e6828055e  /usr/local/bin/setupmjr" | sha256sum -c -
+        repos --version | grep -Fx "repos version 2.11.0"
+        echo "93084da3e3225db06bac218c9111f91aa78d9677ef2a537c13bc9ee8736eb3c4  /usr/local/bin/repos" | sha256sum -c -
+        arf --version | grep -Fx "arf 0.7.2"
+        setupmjr r
+        arf config check
+        grep -Fx "auto_match = false" "$HOME/.config/arf/arf.toml"
+        grep -F "object_length_linter = NULL" "$HOME/.lintr"
+        grep -F "object_name_linter = NULL" "$HOME/.lintr"
+        work=$(mktemp -d)
+        mkdir "$work/project"
+        cd "$work/project"
+        export R_LIBS_USER="$work/r-library"
+        export RENV_PATHS_ROOT="$work/state"
+        export RENV_PATHS_LIBRARY_ROOT="$work/library"
+        export RENV_PATHS_SANDBOX="$work/sandbox"
+        export RENV_PATHS_CACHE="$work/cache:/renv/cache"
+        mkdir -p "$R_LIBS_USER" "$work/cache"
+        fixture=/usr/local/share/renv-cache/lockfiles/restore-smoke/renv.lock
+        cp "$fixture" renv.lock
+        echo 'stopifnot(nzchar(digest::digest(1)), renv::status()$synchronized)' > smoke.R
+        export RENV_CONFIG_CONNECT_TIMEOUT=2 RENV_CONFIG_CONNECT_RETRY=1
+        renv-cache-restore --restore
+        Rscript -e '
+          lock <- renv::lockfile_read("renv.lock")
+          stopifnot(
+            as.character(getRversion()) == lock$R$Version,
+            as.character(getNamespaceVersion("renv")) == lock$Packages$renv$Version,
+            as.character(packageVersion("digest")) == lock$Packages$digest$Version,
+            startsWith(normalizePath(find.package("digest")), "/renv/cache/"),
+            nzchar(digest::digest("restore smoke"))
+          )
+        '
+        # Launch R again with the same library and check the compiled package.
+        Rscript smoke.R
+        cmp "$fixture" renv.lock
+        SMOKE
+
