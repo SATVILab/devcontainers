@@ -1,6 +1,6 @@
 # SATVILab dev containers
 
-**For most R and Bioconductor projects, use `ghcr.io/satvilab/devcontainers-main:v0.5.0`.**
+**For most R and Bioconductor projects, use `ghcr.io/satvilab/devcontainers-main:v0.6.0`.**
 SATVILab builds this [dev container](https://containers.dev/) on the
 [official Bioconductor 3.24 image](.devcontainer/Dockerfile) with R 4.6.2.
 It adds Quarto with TinyTeX, the arf R console, a shared renv package cache
@@ -15,7 +15,7 @@ the project in a container using VS Code or [Positron](https://github.com/posit-
 
 ```json
 {
-  "image": "ghcr.io/satvilab/devcontainers-main:v0.5.0"
+  "image": "ghcr.io/satvilab/devcontainers-main:v0.6.0"
 }
 ```
 
@@ -37,19 +37,19 @@ All tags below belong to `ghcr.io/satvilab/devcontainers-main`.
 
 | Use case | Tag | Base |
 | --- | --- | --- |
-| Everyday development | `v0.5.0` | Official Bioconductor 3.24 with SATVILab development tools |
+| Everyday development | `v0.6.0` | Official Bioconductor 3.24 with SATVILab development tools |
 | A specific R and Bioconductor release | `r-4.6.2-bioc-3.24` and similar tags | Official Bioconductor in the new catalogue, Rocker in the historical catalogue |
 | A specific R version alone | `r-4.6.2` and similar tags | Rocker |
 
 ## Development tools
 
-The development image includes arf 0.7.2, setupmjr 0.15.0 and repos 2.10.0.
+The development image includes arf 0.7.2, setupmjr 0.19.0 and repos 2.11.0.
 When the container is created, `setupmjr r` configures arf and writes
 `~/.lintr` for `rstudio`. It preserves existing files. The default lint
 rules relax object naming and name length checks. Install the lintr
 package in your project to run linting.
 
-The image includes [renv-cache 1.18.1](https://miguelrodo.github.io/DevContainerFeatures/features/renv-cache.html).
+The image includes [renv-cache 1.19.1](https://miguelrodo.github.io/DevContainerFeatures/features/renv-cache.html).
 The built-in cache contains a small test fixture. For offline work, prewarm
 your project's dependencies and keep `/renv/runtime` writable.
 
@@ -61,6 +61,10 @@ See the [image matrix and test results](images/README.md) for supported
 R patches, architectures, optional `-satvi` variants and historical digests.
 Check the [published catalogue](https://github.com/SATVILab/devcontainers/releases)
 before selecting a tag. The previous catalogue used Rocker for both variants.
+
+## Verify this image
+
+Use `ghcr.io/satvilab/devcontainers-main@sha256:4f06bc9cb0350e4fe153412b68dc141b45fb69c8d2eb200a4022701772d5deea` to reproduce `v0.6.0` from the [published build](https://github.com/SATVILab/devcontainers/actions/runs/49088277643). Review the [startup checks](https://github.com/SATVILab/devcontainers/actions/runs/49088675406) before updating a project.
 
 ## Adding or updating a container
 
