@@ -6,11 +6,11 @@ on:
     paths: [".devcontainer/**", ".github/engine-probe.R", ".github/workflows/devcontainer-build.yml"]
   push:
     tags:
-      - 'v*'
-      - '*-v*'
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+      - '**-v[0-9]+.[0-9]+.[0-9]+*'
   workflow_dispatch:
     inputs:
-      target_branch: 
+      target_branch:
         description: 'Branch to check out and build'
         required: true
         default: 'main'
@@ -20,7 +20,7 @@ on:
         required: false
         type: choice
         options:
-          - ''
+          - none
           - patch
           - minor
           - major
@@ -55,6 +55,7 @@ jobs:
           imageName: local/devcontainers-offline-check
           imageTag: ci
           push: never
+          runCmd: test -s "$HOME/.config/arf/arf.toml" && test -s "$HOME/.lintr"
       - name: Test new renvvv defaults in a disposable child image
         run: |
           docker build -t local/devcontainers-engine-check:ci - <<'DOCKERFILE'
@@ -77,8 +78,10 @@ jobs:
           docker run --rm --network none --user rstudio --entrypoint /bin/bash -i \
             local/devcontainers-offline-check:ci -s <<'SMOKE'
           set -euo pipefail
-          setupmjr --version | grep -Fx "setupmjr version 0.15.0"
-          repos --version | grep -Fx "repos version 2.10.0"
+          setupmjr --version | grep -Fx "setupmjr version 0.19.0"
+          echo "f2eb370332e62e6b7c5e2bb639fe8099fe72b6605ef79d24b49a029e6828055e  /usr/local/bin/setupmjr" | sha256sum -c -
+          repos --version | grep -Fx "repos version 2.11.0"
+          echo "93084da3e3225db06bac218c9111f91aa78d9677ef2a537c13bc9ee8736eb3c4  /usr/local/bin/repos" | sha256sum -c -
           arf --version | grep -Fx "arf 0.7.2"
           setupmjr r
           arf config check
@@ -118,17 +121,18 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     concurrency:
-      group: ${{ github.workflow }}-${{ inputs.target_branch || github.ref }}
-      cancel-in-progress: true
+      group: prebuild-devcontainer
+      queue: max
     permissions:
-      contents: write
+      contents: read
       packages: write
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.target_branch }}
+          persist-credentials: false
+          ref: ${{ inputs.target_branch && format('refs/heads/{0}', inputs.target_branch) || github.sha }}
           fetch-depth: 0
 
       - name: Run Dev Container Prebuild
@@ -137,10 +141,10 @@ jobs:
           RENVVV_PROVIDER_URLS: ${{ vars.RENVVV_PROVIDER_URLS }}
           RENVVV_PREWARM_RELAXED: ${{ vars.RENVVV_PREWARM_RELAXED || 'true' }}
           RENVVV_RELEASE_CATALOGUE: ${{ vars.RENVVV_RELEASE_CATALOGUE }}
-        uses: MiguelRodo/actions/prebuild-devcontainer@bf850afe48d42ac221079cfede39021d0574c15a # v3.0.0
+        uses: MiguelRodo/actions/prebuild-devcontainer@c84c08fd2f70b83f1785ff2be43bee4e4627da9f # v4.0.0
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           target_branch: ${{ inputs.target_branch }}
-          bump_type: ${{ github.event.inputs.bump_type }}
+          bump_type: ${{ inputs.bump_type != 'none' && inputs.bump_type || '' }}
           version: ${{ github.event.inputs.version }}
           no_cache: ${{ github.event.inputs.no_cache }}

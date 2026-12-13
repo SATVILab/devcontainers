@@ -66,13 +66,13 @@ before selecting a tag. The previous catalogue used Rocker for both variants.
 
 A pull request changing the default development image builds a local candidate.
 It checks the console configuration and restores a locked package as
-`rstudio` with networking disabled. The default image can be released from
-**Pre-build Dev Container** on `main` with an exact version or a version bump.
+`rstudio` with networking disabled.
 
-Images are built and stored in this repository's GitHub Container Registry using the [`MiguelRodo/actions/prebuild-devcontainer`](https://github.com/MiguelRodo/actions) GitHub Action. A new image is built and published whenever a tag is pushed.
+Use **Pre-build Dev Container** with the intended `target_branch` and either an exact new version or a bump. The workflow reads previous versions from GHCR. Manual and tag builds share one publication queue.
 
-- **Default (`main`) container:** push a tag matching `v*` (e.g. `v1.0.1`). Always increment the version.
-- **New container:** create a branch whose name reflects the container's purpose (e.g. `python`), then push a tag matching `<branch>-v*` (e.g. `python-v1.0.0`).
+A tag such as `v1.2.3` targets `main`. The tag `python-v1.2.3` targets the `python` branch and publishes `devcontainers-python:v1.2.3`. The tagged commit must be on the target branch. Use this only on branches with the v4 workflow. Keep experiments on manual dispatch and preserve historical tags.
+
+Only a full release can advance `latest` or a shorter version tag. For reproducibility record the exact image digest, rebuild with that digest and check startup. To roll back, restore the previous digest and rebuild using compatible runtime storage.
 
 ## License
 
