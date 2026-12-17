@@ -19,6 +19,15 @@
       }
     }
   },
+  "overrideFeatureInstallOrder": [
+    "ghcr.io/devcontainers/features/common-utils",
+    "ghcr.io/MiguelRodo/DevContainerFeatures/utils",
+    "ghcr.io/rocker-org/devcontainer-features/apt-packages",
+    "ghcr.io/rocker-org/devcontainer-features/quarto-cli",
+    "ghcr.io/rocker-org/devcontainer-features/r-rig",
+    "ghcr.io/MiguelRodo/DevContainerFeatures/build-info",
+    "ghcr.io/miguelrodo/devcontainerfeatures/r-packages"
+  ],
   "features": {
     "ghcr.io/devcontainers/features/common-utils:2": {
         "username": "rstudio",
@@ -31,8 +40,10 @@
       "reposVersion": "2.11.0",
       "setupmjrVersion": "0.19.0"
     },
-    "ghcr.io/miguelrodo/devcontainerfeatures/renv-cache:1.19.1": {
-      "renvvvVersion": "0.11.0"
+    "ghcr.io/miguelrodo/devcontainerfeatures/r-packages:1.2.0": {
+      "renvvvVersion": "0.17.0",
+      "repositories": "SATVILab/devcontainers@16c6d4d51069d8ffc376d3cf59ddf93d69231764:.devcontainer/renv-fixture/renv.lock",
+      "relaxedPrewarm": false
     },
     "ghcr.io/rocker-org/devcontainer-features/apt-packages:1": {
       "packages": "xvfb,vim,libcurl4-openssl-dev,libsecret-1-dev,jq,qpdf"

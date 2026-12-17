@@ -1,9 +1,10 @@
 FROM bioconductor/bioconductor_docker:RELEASE_3_24@sha256:4d674c1916aecfe940d95a8135fa67f2529aa431364fb3b7ff2d23a52a8ed363
 
+LABEL io.github.miguelrodo.r-packages="1"
 RUN Rscript --vanilla -e 'stopifnot(getRversion() == "4.6.2")'
-COPY renv-fixture/renv.lock /usr/local/share/renv-cache/lockfiles/restore-smoke/renv.lock
+COPY renv-fixture/renv.lock /usr/local/share/restore-smoke/renv.lock
 
-# Release assets are opt-in. Plain builds still use the original Feature.
+# Release assets are opt-in.
 ARG RENVVV_PROVIDER_PROFILE=satvi
 ARG RENVVV_PROVIDER_URLS=
 ARG RENVVV_RELEASE_CATALOGUE=

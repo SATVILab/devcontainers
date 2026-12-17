@@ -45,17 +45,17 @@ build argument. For local review, put a catalogue at
    and actual versions. Either mode keeps useful partial results. Configuration,
    integrity and permission errors still stop the build. A warm cache cannot
    establish reproducibility. Verify the original locks remain unchanged and
-   test a clean project with `renv-cache-restore --restore`.
+   test a clean project with `renv::restore(prompt = FALSE)`.
 
 Use a versioned HTTPS URL in place of the local path for shared builds.
 GitHub repository variables with these same names configure the existing
 prebuild job. When a catalogue changes at a stable URL, rebuild without the
 Docker cache. The BuildKit step reads the inputs without copying them into
-the image. The temporary provisioning tools are isolated from project pins.
-The Feature retains its normal smoke lock and runtime setup.
+the image. The r-packages feature warms the smoke lock independently of these optional inputs.
 
-Keep `/renv/cache` visible to Docker, Codespaces or Apptainer. Mount a
-separate writable `/renv/runtime` per incompatible environment. Changing a
+Keep `/renv/cache` visible to Docker, Codespaces or Apptainer. Dev Containers
+connect workspace storage automatically. For Apptainer bind private writable
+storage to `/r-packages`. Changing a
 profile at runtime cannot remove packages already baked into the image.
 Rebuild with `RENVVV_PROVIDER_PROFILE=none` to disable optional providers.
 
@@ -80,16 +80,17 @@ catalogue, mock or release archive.
 
 ### Remote lockfiles without a Dockerfile
 
-The planned `r-packages` Feature v1 will also support an image and one
-`devcontainer.json` with remote inputs. Wait for its release before using
-this example. Replace the sample repository, commit and path with a
+The released `r-packages` Feature can prewarm a plain R base using
+remote inputs. By default the feature supplies renv3 and its matching R package.
+Replace the sample repository, commit and path with a
 public lockfile matching the selected image.
 
 ```json
 {
   "image": "bioconductor/bioconductor_docker:RELEASE_3_24@sha256:4d674c1916aecfe940d95a8135fa67f2529aa431364fb3b7ff2d23a52a8ed363",
   "features": {
-    "ghcr.io/miguelrodo/devcontainerfeatures/r-packages:1": {
+    "ghcr.io/miguelrodo/devcontainerfeatures/r-packages:1.2.0": {
+      "renvvvVersion": "0.17.0",
       "repositories": "owner/project@0123456789abcdef0123456789abcdef01234567:analysis/renv.lock",
       "relaxedPrewarm": false
     }
@@ -111,16 +112,11 @@ under `RENVVV_TOOL_DIR`. These tools are available for eligible operations
 in sessions that can see the site tools. Projects keep their own renv pins.
 Do not add the engine directory to project library paths.
 
-Automatic use requires a renvvv version that selects this engine. The
-existing renv-cache Feature retains its own defaults. To exercise the
-engine with its older renvvv 0.9.0, use the following settings for a
-single session with the preinstalled tools available.
-
-```r
-options(renvvv.pak_renv_ref = "1ca554e79ff7d075de9742ad777ce3f698098f6e",
-        renvvv.provision_renv = TRUE)
-# Pass backend = "auto" to an eligible renvvv call.
-```
+The r-packages Feature supplies `renv3` and exposes renvvv 0.17.0 through
+the site library. A temporary build library prepares the isolated engine
+and optional catalogue cache before the Feature runs. Eligible
+operations can select the engine automatically. The offline smoke test
+checks the selected backend and runs a local package from the cache.
 
 Use `backend = "native"` or set `RENV_CONFIG_PAK_ENABLED=FALSE` to
 opt out. Explicit binary-policy warming still uses native renv to
