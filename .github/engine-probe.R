@@ -1,17 +1,11 @@
-# Offline integration test in a disposable project, using the site's renvvv
-# 0.9.0 from the legacy Feature with explicit support for the pinned engine.
+# Verify the released site tools and isolated pak engine offline.
+stopifnot(packageVersion("renvvv") == "0.16.0")
 ref <- "1ca554e79ff7d075de9742ad777ce3f698098f6e"
 store <- Sys.getenv("RENVVV_TOOL_DIR")
 stopifnot(length(Sys.glob(file.path(store, "*", "engine-*", "engine.rds"))) == 1L)
 engine <- renvvv::renvvv_provisioner(store, ref = ref, backend = "pak", offline = TRUE)
 stopifnot(identical(engine$pak_version, "0.11.2"), identical(engine$commit, ref),
           file.access(engine$library, 2L) != 0L)
-candidate <- identical(commandArgs(TRUE), "candidate")
-if (candidate) {
-  stopifnot(startsWith(find.package("renvvv"), "/opt/test-renvvv/"))
-} else {
-  options(renvvv.pak_renv_ref = ref, renvvv.provision_renv = TRUE)
-}
 root <- tempfile()
 dir.create(root)
 setwd(root)
@@ -37,7 +31,6 @@ lib <- file.path(root, "library")
 dir.create(lib)
 args <- list(details = TRUE, prefer_binaries = FALSE,
              args_restore = list(project = root, library = lib))
-if (!candidate) args$backend <- "auto"
 result <- do.call(renvvv::renvvv_restore, args)
 print(result[c("status", "selected_backend", "effective_backends")])
 stopifnot(identical(result$status, "complete"), identical(result$provisioner$commit, ref),

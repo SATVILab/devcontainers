@@ -49,7 +49,7 @@ When the container is created, `setupmjr r` configures arf and writes
 rules relax object naming and name length checks. Install the lintr
 package in your project to run linting.
 
-The image includes [renv-cache 1.19.1](https://miguelrodo.github.io/DevContainerFeatures/features/renv-cache.html).
+The pinned `v0.6.0` image includes [renv-cache 1.19.1](https://miguelrodo.github.io/DevContainerFeatures/features/renv-cache.html).
 The built-in cache contains a small test fixture. For offline work, prewarm
 your project's dependencies and keep `/renv/runtime` writable.
 
@@ -61,6 +61,20 @@ See the [image matrix and test results](images/README.md) for supported
 R patches, architectures, optional `-satvi` variants and historical digests.
 Check the [published catalogue](https://github.com/SATVILab/devcontainers/releases)
 before selecting a tag. The previous catalogue used Rocker for both variants.
+
+## Building the current branch
+
+The [development configuration](.devcontainer/devcontainer.json) uses
+`ghcr.io/miguelrodo/devcontainerfeatures/r-packages:1.0.1` as its only R
+storage Feature. Rebuild from source to use it. Published tags keep their
+original storage layout. Avoid layering another storage Feature onto either image.
+
+The image installs renv 1.3.1 and renvvv 0.16.0 and warms a small smoke
+fixture. At creation the Feature connects private workspace storage in
+`.r-packages` to `/r-packages`, leaving `/renv/cache` visible. Opening a
+workspace leaves project dependencies unchanged. In an activated project
+with a reviewed lock, run `Rscript -e 'renv::restore(prompt = FALSE)'` and
+check `renv::status()`. Warm your project's own dependencies before going offline.
 
 ## Verify this image
 

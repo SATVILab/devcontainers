@@ -55,20 +55,7 @@ jobs:
           imageName: local/devcontainers-offline-check
           imageTag: ci
           push: never
-          runCmd: test -s "$HOME/.config/arf/arf.toml" && test -s "$HOME/.lintr"
-      - name: Test new renvvv defaults in a disposable child image
-        run: |
-          docker build -t local/devcontainers-engine-check:ci - <<'DOCKERFILE'
-          FROM local/devcontainers-offline-check:ci
-          USER root
-          ENV R_LIBS_USER=/opt/test-renvvv
-          RUN mkdir "$R_LIBS_USER" && \
-              curl -fsSL --retry 2 https://codeload.github.com/MiguelRodo/renvvv/tar.gz/ed8de91ec6234927e86f45406c728c6be3c89074 -o /tmp/renvvv.tar.gz && \
-              echo 'aa232e2be8583968eecacbf9a9e638c9b890be9a9beb09c4eb3bae824432dc2f  /tmp/renvvv.tar.gz' | sha256sum -c - && \
-              R CMD INSTALL -l "$R_LIBS_USER" /tmp/renvvv.tar.gz
-          DOCKERFILE
-          docker run --rm --network none --user rstudio --entrypoint Rscript -i \
-            local/devcontainers-engine-check:ci --vanilla - candidate < .github/engine-probe.R
+          runCmd: test "$(readlink /r-packages/library)" = "$PWD/.r-packages/library" && test -s "$HOME/.config/arf/arf.toml" && test -s "$HOME/.lintr"
       - name: Verify pak and the isolated engine as a non-root user offline
         run: |
           docker run --rm --network none --user rstudio --entrypoint Rscript -i \
@@ -83,28 +70,34 @@ jobs:
           repos --version | grep -Fx "repos version 2.11.0"
           echo "93084da3e3225db06bac218c9111f91aa78d9677ef2a537c13bc9ee8736eb3c4  /usr/local/bin/repos" | sha256sum -c -
           arf --version | grep -Fx "arf 0.7.2"
+          work=$(mktemp -d)
+          cd "$work"
+          /usr/local/bin/r-packages-connect
           setupmjr r
           arf config check
           grep -Fx "auto_match = false" "$HOME/.config/arf/arf.toml"
           grep -F "object_length_linter = NULL" "$HOME/.lintr"
           grep -F "object_name_linter = NULL" "$HOME/.lintr"
-          work=$(mktemp -d)
-          mkdir "$work/project"
-          cd "$work/project"
-          export R_LIBS_USER="$work/r-library"
-          export RENV_PATHS_ROOT="$work/state"
-          export RENV_PATHS_LIBRARY_ROOT="$work/library"
-          export RENV_PATHS_SANDBOX="$work/sandbox"
-          export RENV_PATHS_CACHE="$work/cache:/renv/cache"
-          mkdir -p "$R_LIBS_USER" "$work/cache"
-          fixture=/usr/local/share/renv-cache/lockfiles/restore-smoke/renv.lock
+          mkdir project
+          cd project
+          fixture=/usr/local/share/restore-smoke/renv.lock
           cp "$fixture" renv.lock
           echo 'stopifnot(nzchar(digest::digest(1)), renv::status()$synchronized)' > smoke.R
           export RENV_CONFIG_CONNECT_TIMEOUT=2 RENV_CONFIG_CONNECT_RETRY=1
-          renv-cache-restore --restore
+          Rscript -e '
+            stopifnot(
+              packageVersion("renvvv") == "0.16.0",
+              startsWith(Sys.getenv("R_LIBS_USER"), "/r-packages/library/"),
+              startsWith(Sys.getenv("RENV_PATHS_CACHE"), "/r-packages/renv/cache/"),
+              endsWith(Sys.getenv("RENV_PATHS_CACHE"), ":/renv/cache")
+            )
+            renv::activate()
+          '
+          Rscript -e 'renv::restore(prompt = FALSE)'
           Rscript -e '
             lock <- renv::lockfile_read("renv.lock")
             stopifnot(
+              startsWith(normalizePath(.libPaths()[1]), file.path(dirname(getwd()), ".r-packages/renv/library/")),
               as.character(getRversion()) == lock$R$Version,
               as.character(getNamespaceVersion("renv")) == lock$Packages$renv$Version,
               as.character(packageVersion("digest")) == lock$Packages$digest$Version,

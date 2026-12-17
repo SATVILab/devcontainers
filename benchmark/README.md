@@ -7,14 +7,10 @@ before choosing an image. For example, the ACS report profile declares
 owner before interpreting results.
 
 Use [renvvv 0.10.2](https://github.com/MiguelRodo/renvvv/releases/tag/v0.10.2)
-with renv 1.3.1 in the tooling library. The container example targets
-[renv-cache 1.19.1](https://github.com/MiguelRodo/DevContainerFeatures/pull/354).
-The released `ghcr.io/satvilab/devcontainers-main:v0.5.0` contains
-renv-cache 1.18.1. Use `renv-cache-restore --restore` there. The
-`--development` examples below require an image that supports this option.
-Do not install a second storage Feature on top of an existing one.
-The Feature can use its image tools for development when the project pins
-an older renv. Ordinary project sessions still load that pin.
+with renv 1.3.1 for the native development example below. The current
+[container configuration](../images/profile.md) uses r-packages 1.0.1
+for storage. Provide runtime tools separately on plain base images.
+Use one storage Feature per image.
 
 ## One project, different hosts
 
@@ -26,10 +22,8 @@ the patch version and architecture of each base.
 | Environment | Getting started | What persists |
 |---|---|---|
 | Native R | Use the matching R and system libraries. Install the policy-capable renvvv and renv in a tooling library. Run the R example below from the project. | The user's renv cache survives removal of a project library. Keep separate cache roots for incompatible builds. |
-| Docker | Export `RENV_CACHE_RUNTIME=/renv/runtime` before launching the editor. Reopen in the container. | A named volume on that Docker host survives rebuilds until removed. |
-| WSL | Use the same export and project file from a Linux shell with Docker integration enabled. | The volume belongs to the selected Docker engine. Use Linux packages. |
-| Codespaces | Leave the runtime override unset to use `/workspaces/.renv-runtime` outside the checkout. | Rebuilding the same codespace preserves workspace storage. A new codespace needs a new cache. |
-| Apptainer | Use the [launcher](https://github.com/MiguelRodo/apptainermjr#use-a-private-renv-runtime) with private, persistent scratch storage. | Keep the scratch path and a compatible SIF available. Scratch may be purged by the cluster. |
+| Docker, WSL and Codespaces | Reopen the project using the Dev Container configuration. | Workspace storage in `.r-packages` survives rebuilds while the checkout remains. |
+| Apptainer | Bind private writable storage to `/r-packages` on a compatible image. | Keep the scratch path and a compatible SIF available. Scratch may be purged by the cluster. |
 
 For development on native R, start a clean session in a trusted project,
 select the project library explicitly and keep the structured result.
@@ -51,17 +45,9 @@ The package name is `renvvv`. In the release used here,
 For newer project discovery and restore entry points, check the
 [installed version and guide](https://miguelrodo.github.io/renvvv/).
 
-On a cluster with a renv-cache image, use the same runtime for restores
-and analysis. For SIFs labelled `io.github.miguelrodo.r-packages=1`,
-[automatic scratch binding](https://miguelrodo.github.io/apptainermjr/guide.html#automatic-r-package-storage)
-is a separate layout. The label alone does not supply this CLI.
-
-```bash
-runtime="${SCRATCH:?Set SCRATCH}/renv/cytometry"
-(umask 077 && mkdir -p "$runtime")
-apptainermjr run --renv-runtime "$runtime" -- renv-cache-restore --development
-apptainermjr rscript --renv-runtime "$runtime" -- 'library(flowCore)'
-```
+For SIFs labelled `io.github.miguelrodo.r-packages=1`, see
+[automatic scratch binding](https://miguelrodo.github.io/apptainermjr/guide.html#automatic-r-package-storage).
+Use the same storage for restores and analysis.
 
 Development can reuse compatible newer packages. Review every deviation
 before working with the data. A usable partial result can still change
@@ -70,9 +56,7 @@ report, lockfile checksum and package citations with the analysis.
 
 For an archival run, start with a fresh project library, the pinned renv
 and the recorded R, OS and Bioconductor versions. Use `renv::restore(prompt = FALSE)`
-and verify `renv::status()`, Git revisions and the analysis tests. For the
-Feature use `renv-cache-restore --restore` or set `RENVVV_BINARY_POLICY=exact`
-at development startup. An explicit native `binary_policy = "exact"` also
+and verify `renv::status()`, Git revisions and the analysis tests. An explicit native `binary_policy = "exact"` also
 requires checking the result. Provisioning skips the project's renv pin.
 Keep snapshots as separate, reviewed changes.
 

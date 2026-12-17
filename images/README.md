@@ -4,8 +4,8 @@ Use `ghcr.io/satvilab/devcontainers-main:r-<R>` for plain Rocker R or
 `r-<R>-bioc-<release>` for an [official Bioconductor image](https://bioconductor.org/help/docker/).
 These general images start R without a project hook or institutional provider.
 The optional `-satvi` suffix sets provider environment variables only.
-It adds no packages or filesystem layers. Install the renv-cache Feature
-separately for automatic project startup. Check the [published catalogue](https://github.com/SATVILab/devcontainers/releases)
+It adds no packages or filesystem layers. Use the [r-packages configuration](profile.md)
+for persistent workspace storage on compatible images. Check the [published catalogue](https://github.com/SATVILab/devcontainers/releases)
 before referencing a tag. The following matrix describes the build inputs.
 
 | Plain R | Official R | Bioconductor | Distribution | Official CPU |
