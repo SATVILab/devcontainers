@@ -3,7 +3,7 @@
 options(repos = c(CRAN = "https://cloud.r-project.org"), timeout = 300)
 site <- .Library.site[dir.exists(.Library.site) & file.access(.Library.site, 2L) == 0L][1L]
 if (is.na(site)) stop("Missing writable R site library.")
-required <- c("callr", "fs", "cli", "jsonlite", "renv")
+required <- c("callr", "fs")
 missing <- required[!vapply(required, requireNamespace, logical(1L), quietly = TRUE)]
 if (length(missing)) install.packages(missing, lib = site)
 stopifnot(all(vapply(required, requireNamespace, logical(1L), quietly = TRUE)))
@@ -20,6 +20,8 @@ if (!length(find.package("pak", quiet = TRUE)) || packageVersion("pak") != "0.11
   install.packages(dest, repos = NULL, type = "source", lib = site)
 }
 stopifnot(packageVersion("pak") == "0.11.2")
+# The Feature installs the runtime CLI and package after this build layer.
+source("/inputs/install-tools.R")
 ref <- "1ca554e79ff7d075de9742ad777ce3f698098f6e"
-engine <- renvvv::renv3_provisioner(Sys.getenv("RENVVV_TOOL_DIR"), ref = ref, backend = "pak")
+engine <- renvvv::renvvv_provisioner(Sys.getenv("RENVVV_TOOL_DIR"), ref = ref, backend = "pak")
 stopifnot(identical(engine$commit, ref), identical(engine$pak_version, "0.11.2"))

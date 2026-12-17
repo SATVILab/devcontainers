@@ -65,12 +65,13 @@ before selecting a tag. The previous catalogue used Rocker for both variants.
 ## Building the current branch
 
 The [development configuration](.devcontainer/devcontainer.json) uses
-`ghcr.io/miguelrodo/devcontainerfeatures/r-packages:1.0.1` as its only R
+`ghcr.io/miguelrodo/devcontainerfeatures/r-packages:1.1.0` as its only R
 storage Feature. Rebuild from source to use it. Published tags keep their
 original storage layout. Avoid layering another storage Feature onto either image.
 
-The image installs renv 1.3.1 and renvvv 0.16.0 and warms a small smoke
-fixture. At creation the Feature connects private workspace storage in
+On Linux amd64 the Feature installs the `renv3` CLI and matching renvvv
+0.16.0 R package. Run `renv3 doctor` to check them. The Feature prewarms
+only exact versions for the pinned public smoke fixture. At creation the Feature connects private workspace storage in
 `.r-packages` to `/r-packages`, leaving `/renv/cache` visible. Opening a
 workspace leaves project dependencies unchanged. In an activated project
 with a reviewed lock, run `Rscript -e 'renv::restore(prompt = FALSE)'` and

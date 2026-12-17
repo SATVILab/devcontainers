@@ -3,15 +3,15 @@
 For a plain catalogue image or compatible third-party R base, add
 [r-packages](https://github.com/MiguelRodo/DevContainerFeatures/blob/main/src/r-packages/NOTES.md)
 once in the project configuration. Skip this step on development images
-that already manage storage. Supply renv through your project or image
-and install renvvv separately for provider-aware operations.
+that already manage storage. On Linux amd64 the Feature supplies the
+`renv3` CLI and matching R package. Run `renv3 doctor` after creation.
 
 ```json
 {
   "image": "bioconductor/bioconductor_docker:RELEASE_3_24@sha256:4d674c1916aecfe940d95a8135fa67f2529aa431364fb3b7ff2d23a52a8ed363",
   "remoteUser": "rstudio",
   "features": {
-    "ghcr.io/miguelrodo/devcontainerfeatures/r-packages:1.0.1": {}
+    "ghcr.io/miguelrodo/devcontainerfeatures/r-packages:1.1.0": { "renvvvVersion": "0.16.0" }
   },
   "containerEnv": {
     "RENVVV_PROVIDER_PROFILE": "${localEnv:RENVVV_PROVIDER_PROFILE:satvi}",

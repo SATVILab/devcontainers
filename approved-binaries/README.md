@@ -88,7 +88,8 @@ public lockfile matching the selected image.
 {
   "image": "bioconductor/bioconductor_docker:RELEASE_3_24@sha256:4d674c1916aecfe940d95a8135fa67f2529aa431364fb3b7ff2d23a52a8ed363",
   "features": {
-    "ghcr.io/miguelrodo/devcontainerfeatures/r-packages:1.0.1": {
+    "ghcr.io/miguelrodo/devcontainerfeatures/r-packages:1.1.0": {
+      "renvvvVersion": "0.16.0",
       "repositories": "owner/project@0123456789abcdef0123456789abcdef01234567:analysis/renv.lock",
       "relaxedPrewarm": false
     }
@@ -110,7 +111,9 @@ under `RENVVV_TOOL_DIR`. These tools are available for eligible operations
 in sessions that can see the site tools. Projects keep their own renv pins.
 Do not add the engine directory to project library paths.
 
-The source build installs renvvv 0.16.0 in the site library. Eligible
+The r-packages Feature supplies `renv3` and exposes renvvv 0.16.0 through
+the site library. A temporary build library prepares the isolated engine
+and optional catalogue cache before the Feature runs. Eligible
 operations can select the engine automatically. The offline smoke test
 checks the selected backend and runs a local package from the cache.
 
