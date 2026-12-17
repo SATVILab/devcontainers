@@ -24,7 +24,7 @@ that already manage storage. On Linux amd64 the Feature supplies the
 - Docker, WSL and Codespaces connect `.r-packages` in the workspace to
   `/r-packages` at creation. Keep the checkout for reuse across rebuilds.
   Leave the baked `/renv/cache` visible. Restore explicitly in the
-  activated project with `renv::restore(prompt = FALSE)` and check
+  project with `renv3 restore --exact` to use the selected provider. Check
   `renv::status()`. The storage Feature does not activate projects.
 - General images omit institutional settings. The `-satvi` catalogue
   variants already supply the SATVI profile. On those images the

@@ -51,7 +51,7 @@ Use a versioned HTTPS URL in place of the local path for shared builds.
 GitHub repository variables with these same names configure the existing
 prebuild job. When a catalogue changes at a stable URL, rebuild without the
 Docker cache. The BuildKit step reads the inputs without copying them into
-the image. The Dockerfile warms the smoke lock independently of these optional inputs.
+the image. The r-packages feature warms the smoke lock independently of these optional inputs.
 
 Keep `/renv/cache` visible to Docker, Codespaces or Apptainer. Dev Containers
 connect workspace storage automatically. For Apptainer bind private writable
@@ -81,7 +81,8 @@ catalogue, mock or release archive.
 ### Remote lockfiles without a Dockerfile
 
 The released `r-packages` Feature can prewarm a plain R base using
-remote inputs. Supply runtime tools separately. Replace the sample repository, commit and path with a
+remote inputs. By default the feature supplies renv3 and its matching R package.
+Replace the sample repository, commit and path with a
 public lockfile matching the selected image.
 
 ```json
