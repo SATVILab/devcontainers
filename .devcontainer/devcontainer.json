@@ -19,6 +19,15 @@
       }
     }
   },
+  "overrideFeatureInstallOrder": [
+    "ghcr.io/devcontainers/features/common-utils",
+    "ghcr.io/MiguelRodo/DevContainerFeatures/utils",
+    "ghcr.io/rocker-org/devcontainer-features/apt-packages",
+    "ghcr.io/rocker-org/devcontainer-features/quarto-cli",
+    "ghcr.io/rocker-org/devcontainer-features/r-rig",
+    "ghcr.io/MiguelRodo/DevContainerFeatures/build-info",
+    "ghcr.io/miguelrodo/devcontainerfeatures/r-packages"
+  ],
   "features": {
     "ghcr.io/devcontainers/features/common-utils:2": {
         "username": "rstudio",
