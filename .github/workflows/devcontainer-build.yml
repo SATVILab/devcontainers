@@ -74,8 +74,8 @@ jobs:
           cd "$work"
           /usr/local/bin/r-packages-connect
           test "$(id -un)" = rstudio
-          test "$(renv3 --version)" = "renv3 0.16.0"
-          renv3 doctor --json | jq -e '.status == "complete" and .versions.renvvv == "0.16.0"'
+          test "$(renv3 --version)" = "renv3 0.17.0"
+          renv3 doctor --json | jq -e '.status == "complete" and .versions.renvvv == "0.17.0"'
           setupmjr r
           arf config check
           grep -Fx "auto_match = false" "$HOME/.config/arf/arf.toml"
@@ -89,7 +89,7 @@ jobs:
           export RENV_CONFIG_CONNECT_TIMEOUT=2 RENV_CONFIG_CONNECT_RETRY=1
           Rscript -e '
             stopifnot(
-              packageVersion("renvvv") == "0.16.0",
+              packageVersion("renvvv") == "0.17.0",
               normalizePath(find.package("renvvv")) == "/opt/renv3/lib/renv3/renvvv",
               startsWith(Sys.getenv("R_LIBS_USER"), "/r-packages/library/"),
               startsWith(Sys.getenv("RENV_PATHS_CACHE"), "/r-packages/renv/cache/"),

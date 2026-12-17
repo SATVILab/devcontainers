@@ -8,8 +8,8 @@ owner before interpreting results.
 
 Use [renvvv 0.10.2](https://github.com/MiguelRodo/renvvv/releases/tag/v0.10.2)
 with renv 1.3.1 for the native development example below. The current
-[container configuration](../images/profile.md) uses r-packages 1.1.0
-for storage, the `renv3` CLI and the renvvv 0.16.0 package on Linux amd64.
+[container configuration](../images/profile.md) uses r-packages 1.2.0
+for storage, the `renv3` CLI and the renvvv 0.17.0 package on Linux amd64.
 Use one storage Feature per image.
 
 ## One project, different hosts

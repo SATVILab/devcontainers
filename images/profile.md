@@ -11,7 +11,7 @@ that already manage storage. On Linux amd64 the Feature supplies the
   "image": "bioconductor/bioconductor_docker:RELEASE_3_24@sha256:4d674c1916aecfe940d95a8135fa67f2529aa431364fb3b7ff2d23a52a8ed363",
   "remoteUser": "rstudio",
   "features": {
-    "ghcr.io/miguelrodo/devcontainerfeatures/r-packages:1.1.0": { "renvvvVersion": "0.16.0" }
+    "ghcr.io/miguelrodo/devcontainerfeatures/r-packages:1.2.0": { "renvvvVersion": "0.17.0" }
   },
   "containerEnv": {
     "RENVVV_PROVIDER_PROFILE": "${localEnv:RENVVV_PROVIDER_PROFILE:satvi}",

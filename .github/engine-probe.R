@@ -1,5 +1,5 @@
 # Verify the released site tools and isolated pak engine offline.
-stopifnot(packageVersion("renvvv") == "0.16.0")
+stopifnot(packageVersion("renvvv") == "0.17.0")
 ref <- "1ca554e79ff7d075de9742ad777ce3f698098f6e"
 store <- Sys.getenv("RENVVV_TOOL_DIR")
 stopifnot(length(Sys.glob(file.path(store, "*", "engine-*", "engine.rds"))) == 1L)
