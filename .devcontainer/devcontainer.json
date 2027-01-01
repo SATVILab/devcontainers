@@ -27,7 +27,7 @@
         "installSsl": false
     },
     "ghcr.io/MiguelRodo/DevContainerFeatures/build-info:1.4.2": {},
-    "ghcr.io/MiguelRodo/DevContainerFeatures/utils:2.0.0": {
+    "ghcr.io/MiguelRodo/DevContainerFeatures/utils:2.0.1": {
       "reposVersion": "2.11.0",
       "setupmjrVersion": "0.19.0"
     },
